@@ -96,5 +96,6 @@
   }
  ],
  "sondagem": [],
- "memoria_tipo": "as duas"
+ "memoria_tipo": "as duas",
+ "modo": "programa com otimizador"
 }

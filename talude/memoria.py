@@ -365,7 +365,7 @@ def gerar(p, adot, der, itens, total, analisadas, esc, por_id, figs, motor, past
         it = por_id[esc["geometria_unica"]]
         doc.p(f"Verificar a estabilidade de um talude {'em corte' if p['origem'] == E.CORTE else 'natural'} de H = "
               f"{br(p['H'])} m sem estrutura de contenção, na geometria montada pelo usuário ({it['descricao']}), "
-              f"contra o FS mínimo de {br(fs_min, 2)}. Modo geometria única: sem otimizador, sem ranking.")
+              f"contra o FS mínimo de {br(fs_min, 2)}. Modo programa sem otimizador (geometria única): sem correção e sem ranking.")
         doc.lista(["Cálculo manual pelo método de Bishop simplificado com busca do círculo crítico (seção 4).",
                    f"{rot}: " + (motor.descricao_metodo if motor else "não usado nesta execução (só cálculo manual).")])
     if not unica:
@@ -388,7 +388,7 @@ def gerar(p, adot, der, itens, total, analisadas, esc, por_id, figs, motor, past
     secao_metodo_manual(doc, p)
     if unica:
         doc.h(1, "5. Geometria única")
-        doc.p("Modo geometria única: não há triagem nem otimização; a única geometria é a informada na seção 2.")
+        doc.p("Modo programa sem otimizador: não há triagem nem otimização; a única geometria é a informada na seção 2.")
     else:
         secao_triagem(doc, p, itens, total, fs_min, figs.get("_geral") or [])
     tabela_analisadas(doc, analisadas, por_id, fs_min, motor, p)

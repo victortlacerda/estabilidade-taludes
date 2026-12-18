@@ -97,7 +97,7 @@
  ],
  "sondagem": [],
  "memoria_tipo": "as duas",
- "modo": "geometria única (eu monto o modelo)",
+ "modo": "programa sem otimizador (geometria única)",
  "n_unico": 1.5,
  "hb_unico": 6,
  "b_unico": 3

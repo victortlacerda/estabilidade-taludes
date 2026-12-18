@@ -1,5 +1,19 @@
 # HISTÓRICO
 
+## 18/12/2026: três modos de cálculo explícitos
+
+Pedido: "não ter o otimizador não significa que não deve ser levado ao programa"; três opções: só triagem,
+programa sem otimizador e programa com otimizador.
+
+- `modo` com três valores (`TRIAGEM`, `UNICA`, `OTIM`); os valores antigos ("otimizador ...", "geometria única
+  ...") são convertidos ao abrir projetos salvos. Só triagem força `so_triagem` no fluxo e no servidor.
+- As listas de geometria aparecem na só triagem e no otimizador; Pareto, geometrias por rodada, rodadas e
+  arredondamento só no otimizador.
+- Tela: três cartões de modo acima das abas (o campo da seção 2 fica oculto), um botão só que segue o modo
+  ("Calcular (só triagem)", "Rodar no Slide (geometria única)", "Rodar no Slide com otimizador").
+- Exemplo novo `exemplo_talude_so_triagem.json`; testados os três modos (geometria única pela tela, no Slide
+  real).
+
 ## 18/12/2026: modo geometria única, aba do otimizador e memória simplificada
 
 Pedido: opção de memória simplificada (entradas, resultados, cálculos, gráficos e prints principais) e opção

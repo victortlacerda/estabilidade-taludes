@@ -20,14 +20,16 @@ Histórico em [HISTORICO.md](HISTORICO.md), próximos passos em [ROADMAP.md](ROA
 2. Dois cliques em **`PROGRAMA_SLIDE.bat`** ou **`PROGRAMA_PLAXIS.bat`**. Abre o navegador em
    `http://127.0.0.1:8776` (Slide) ou `:8775` (PLAXIS); portas diferentes das do app da cortina, para os dois
    poderem ficar abertos juntos.
-3. Escolha o **modo de cálculo** (seção 2, aba **Modelo**):
-   - **geometria única**: você monta uma geometria (inclinação da face, altura entre bermas e largura da
-     berma) e o programa calcula só ela, à mão e no Slide/PLAXIS, e mostra o resultado. Sem otimizador.
-   - **otimizador**: o programa estuda todas as combinações da aba **Otimizador** (listas de n, altura entre
-     bermas e largura, rodadas de correção), leva as melhores ao programa e faz o ranking.
+3. Escolha o **modo de cálculo** nos três cartões do topo:
+   - **1. Só triagem**: cálculo manual (Bishop simplificado) de todas as combinações da aba **Geometrias**,
+     sem abrir o programa.
+   - **2. Programa sem otimizador**: você monta uma geometria (inclinação da face, altura entre bermas e
+     largura da berma, na seção 2) e o Slide/PLAXIS calcula só ela. Sem correção e sem ranking.
+   - **3. Programa com otimizador**: triagem de todas as combinações, as melhores vão ao Slide/PLAXIS, as
+     reprovadas voltam corrigidas e sai o ranking (aba **Geometrias e otimizador**).
    Preencha de cima para baixo. À direita, a seção do talude em escala acompanha o que você digita (1.º valor
    de cada lista) e o painel "Calculado pelo programa" mostra cada valor adotado com a conta.
-4. **Só triagem** (sem o programa, cerca de 4 s por geometria) ou **Rodar no Slide / PLAXIS 2D**.
+4. Um botão só, **Calcular**, que segue o modo escolhido.
    - Slide: o motor é o `aslidew.exe` da pasta do Slide (padrão `C:\Users\User\Desktop\Slide`); os prints de
      tela abrem o `Slide.exe` e o `SlideInterpret.exe` dessa mesma pasta.
    - PLAXIS: a senha do servidor de scripts vai no campo da página, na variável `PLAXIS_PASSWORD` ou em
@@ -94,7 +96,9 @@ q = 20 kPa, 25 geometrias (n de 1,0 a 2,0; sem bermas, 2 ou 3 trechos; bermas de
 no Slide real fica em `exemplos\memoria_exemplo_slide\` (completa e simplificada) e os modelos calculados em
 `exemplos\modelos\`.
 
-`exemplos\exemplo_talude_geometria_unica.json`: o mesmo talude no modo geometria única (1V:1,5H, bermas de
+`exemplos\exemplo_talude_so_triagem.json`: o mesmo talude no modo só triagem.
+
+`exemplos\exemplo_talude_geometria_unica.json`: o mesmo talude no modo programa sem otimizador (1V:1,5H, bermas de
 3 m a cada 6 m). Memória em `exemplos\memoria_exemplo_geometria_unica\`.
 
 ## Estrutura

@@ -21,8 +21,8 @@ GRUPOS = [
     ("projeto", "1. Identificação", "Nome do projeto e do responsável. Vão para a capa da memória de cálculo."),
     ("geometria", "2. Talude e sobrecarga",
      "Modo de cálculo, altura total do talude (do pé à crista), origem do talude e sobrecarga na crista. O terreno "
-     "é horizontal atrás da crista e na plataforma do pé. No modo geometria única você informa aqui a inclinação e "
-     "as bermas; no modo otimizador elas são as listas da aba Otimizador (seção 6)."),
+     "é horizontal atrás da crista e na plataforma do pé. No modo programa sem otimizador você informa aqui a "
+     "inclinação e as bermas; nos outros dois elas são as listas da aba Geometrias e otimizador (seção 6)."),
     ("solo", "3. Camadas de solo",
      "Uma linha por camada, de cima para baixo, a partir da cota da crista, com os parâmetros efetivos. As camadas "
      "são horizontais; a última vai até o fundo do modelo."),
@@ -30,8 +30,8 @@ GRUPOS = [
      "Opcional. Perfil de N_SPT da sondagem (golpes dos 30 cm finais), profundidade a partir da cota da crista. Se "
      "ficar vazio, vale o N_SPT de cada camada. Usado só para estimar o módulo E (Teixeira e Godoy, 1996)."),
     ("agua", "5. Nível d'água", "Linha freática (Water Table no Slide; Water level no PLAXIS) e peso da água."),
-    ("variar", "6. Otimizador: geometrias a estudar e rodadas",
-     "Só no modo otimizador. Cada combinação destas listas vira uma geometria de talude, calculada à mão (Bishop "
+    ("variar", "6. Geometrias a estudar (triagem) e otimizador",
+     "Nos modos só triagem e programa com otimizador. Cada combinação destas listas vira uma geometria de talude, calculada à mão (Bishop "
      "simplificado) em segundos. As melhores (custo × fator de segurança) vão para o programa; as reprovadas voltam "
      "corrigidas nas rodadas seguintes. Escreva os valores separados por vírgula."),
     ("criterios", "7. Critérios de aceitação", "O que uma geometria precisa atender no programa de cálculo."),
@@ -57,8 +57,10 @@ NIVEIS = ["alto", "médio", "baixo"]
 FS_NBR11682 = {"alto": {"alto": 1.5, "médio": 1.5, "baixo": 1.4},
                "médio": {"alto": 1.5, "médio": 1.4, "baixo": 1.3},
                "baixo": {"alto": 1.4, "médio": 1.3, "baixo": 1.2}}
-OTIM = "otimizador (estuda várias geometrias)"
-UNICA = "geometria única (eu monto o modelo)"
+TRIAGEM = "só triagem (cálculo manual, sem o programa)"
+UNICA = "programa sem otimizador (geometria única)"
+OTIM = "programa com otimizador"
+MODOS_ANTIGOS = {"otimizador (estuda várias geometrias)": OTIM, "geometria única (eu monto o modelo)": UNICA}
 MEM_COMPLETA, MEM_SIMPLES, MEM_AS_DUAS = "completa", "simplificada", "as duas"
 CORTE = "corte (escavado em etapas)"
 NATURAL = "natural ou existente (sem escavação)"
@@ -105,15 +107,17 @@ CAMPOS = [
       opcoes=[MEM_COMPLETA, MEM_SIMPLES, MEM_AS_DUAS]),
     # 2. talude
     C("modo", "geometria", "Modo de cálculo", "", OTIM,
-      "otimizador: o programa estuda todas as combinações da aba Otimizador, escolhe as melhores pelo custo × FS, "
-      "corrige as reprovadas e faz o ranking. geometria única: você monta uma geometria (inclinação e bermas logo "
-      "abaixo) e o programa calcula só ela (cálculo manual e programa) e mostra o resultado.", "opcao",
-      opcoes=[OTIM, UNICA]),
+      "só triagem: calcula à mão (Bishop simplificado) todas as combinações da aba Geometrias e otimizador e gera "
+      "a memória, sem abrir o programa. programa sem otimizador: você monta uma geometria (inclinação e bermas "
+      "logo abaixo), o programa (Slide ou PLAXIS) calcula só ela, sem correção nem ranking, e mostra o resultado. "
+      "programa com otimizador: triagem de todas as combinações, as melhores vão ao programa, as reprovadas voltam "
+      "corrigidas e sai o ranking (mais econômica, equilibrada, mais conservadora).", "opcao",
+      opcoes=[TRIAGEM, UNICA, OTIM]),
     C("n_unico", "geometria", "Inclinação dos taludes entre bermas, 1V : nH", "nH", 1.5,
-      "Só no modo geometria única. Ex.: 1,5 = 1 na vertical para 1,5 na horizontal (33,7°).", minimo=0.1,
+      "Só no modo programa sem otimizador. Ex.: 1,5 = 1 na vertical para 1,5 na horizontal (33,7°).", minimo=0.1,
       se={"modo": [UNICA]}),
     C("hb_unico", "geometria", "Altura máxima entre bermas (0 = sem bermas)", "m", 0.0,
-      "Só no modo geometria única. O talude é dividido em m = ⌈H / altura máxima⌉ trechos iguais, com uma berma "
+      "Só no modo programa sem otimizador. O talude é dividido em m = ⌈H / altura máxima⌉ trechos iguais, com uma berma "
       "entre trechos. 0 = um trecho só, sem bermas.", minimo=0.0, se={"modo": [UNICA]}),
     C("b_unico", "geometria", "Largura da berma", "m", 2.0,
       "Só com bermas (altura máxima entre bermas > 0).", minimo=0.1, se={"modo": [UNICA]}, se_pos="hb_unico"),
@@ -259,12 +263,14 @@ CAMPOS = [
       "programa avisa para aprofundar.", minimo=0.2, maximo=10),
 ]
 _OTIM = {"modo": [OTIM]}
+_LISTAS = {"modo": [TRIAGEM, OTIM]}
+_SO_OTIM = ("pareto_max", "n_software", "rodadas", "passo_n")
 for _c in CAMPOS:
     if _c["se"] == {"q": None}:     # sobrecarga: início e fim só com q > 0
         _c["se"] = None
         _c["se_pos"] = "q"
-    if _c["g"] == "variar" and not _c["se"]:     # aba Otimizador: só no modo otimizador
-        _c["se"] = _OTIM
+    if _c["g"] == "variar" and not _c["se"]:     # aba Geometrias e otimizador
+        _c["se"] = _OTIM if _c["k"] in _SO_OTIM else _LISTAS
 _POR_CHAVE = {c["k"]: c for c in CAMPOS}
 POR_CHAVE = _POR_CHAVE
 
@@ -340,7 +346,7 @@ def esquema(programa):
     return {"programa": programa,
             "grupos": [{"id": g, "titulo": t, "texto": so_programa(x, programa),
                         "aba": "otimizador" if g == "variar" else "modelo"} for g, t, x in grupos],
-            "modos": {"otimizador": OTIM, "unica": UNICA},
+            "modos": {"triagem": TRIAGEM, "unica": UNICA, "otimizador": OTIM},
             "campos": campos,
             "camada_colunas": [{"k": k, "rot": so_programa(r, programa), "un": u, "tipo": t}
                                for k, r, u, t, _ in colunas_camada(programa)],
@@ -379,6 +385,7 @@ def normalizar(p):
     prog = p.get("programa", "ambos")
     base = padrao(prog)
     base.update({k: v for k, v in p.items() if v is not None})
+    base["modo"] = MODOS_ANTIGOS.get(base.get("modo"), base.get("modo"))
     if not isinstance(base.get("malha"), str) or base["malha"] not in MALHAS:
         x = _num(base.get("malha")) or 0.035
         base["malha"] = min(MALHAS, key=lambda k: abs(MALHAS[k] - x))
@@ -416,7 +423,7 @@ def normalizar(p):
                     erros.append(f"{c['rot']}: escolha uma das opções ({base[c['k']]!r} não existe)")
         except (TypeError, ValueError):
             erros.append(f"{c['rot']}: valor inválido ({v!r})")
-    if not erros and base.get("modo") == OTIM:
+    if not erros and base.get("modo") in (OTIM, TRIAGEM):
         if any(n <= 0 for n in base["v_n"]):
             erros.append("inclinação n: use valores maiores que 0")
         if any(h < 0 for h in base["v_hb"]):
@@ -576,7 +583,7 @@ def derivados(p):
 
 def grade(p):
     """Listas a combinar (n, hb, b). Sem bermas, a largura da berma não importa (uma combinação só).
-    Modo geometria única: só a geometria informada na seção 2."""
+    Modo programa sem otimizador: só a geometria informada na seção 2."""
     if p.get("modo") == UNICA:
         return {"n": [p["n_unico"]], "hb": [p["hb_unico"]], "b": [p["b_unico"]]}
     return {"n": sorted(set(p["v_n"])), "hb": sorted(set(p["v_hb"])), "b": sorted(set(p["v_b"]))}

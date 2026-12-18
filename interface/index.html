@@ -40,19 +40,7 @@
 
 <section id="rodar" class="cartao largo">
   <h2>Calcular</h2>
-  <p id="txt-calc-unica" hidden>
-    <b>Só cálculo manual</b>: calcula à mão a geometria montada (Bishop simplificado com busca do círculo crítico) e
-    gera a memória, sem abrir o programa de cálculo.<br>
-    <b>Rodar no programa</b>: calcula a geometria montada no programa e gera a memória com o resultado (FS de cada
-    método, superfície crítica, prints e, no PLAXIS, os deslocamentos). Sem otimizador: nada é corrigido.
-  </p>
-  <p id="txt-calc-otim">
-    <b>Só triagem</b>: calcula à mão (Bishop simplificado com busca do círculo crítico) todas as geometrias e gera a
-    memória, sem abrir o programa de cálculo (cerca de 4 s por geometria).<br>
-    <b id="rot-rodar">Rodar no programa</b>: faz a triagem e leva as melhores geometrias ao programa, que monta o
-    modelo, calcula, lê os resultados, corrige as reprovadas e gera a memória com o FS (e, no PLAXIS, os
-    deslocamentos) de cada caso.
-  </p>
+  <p id="txt-calc" class="dica"></p>
   <div id="bloco-plaxis" class="so-plaxis">
     <label>Senha do servidor de scripts do PLAXIS (não fica salva):
       <input type="password" id="senha-plaxis" autocomplete="off"></label>
@@ -60,8 +48,7 @@
     <span class="dica">Depois de abrir, clique em Continue no aviso de licença do PLAXIS.</span>
   </div>
   <div class="botoes">
-    <button id="bt-triagem" class="sec">Só triagem (sem o programa)</button>
-    <button id="bt-rodar">Rodar no programa</button>
+    <button id="bt-rodar">Calcular</button>
   </div>
   <div id="andamento" hidden>
     <div id="prog">

@@ -96,6 +96,8 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
     p, erros = E.normalizar(dict(projeto, programa=programa))
     if erros:
         raise ValueError("Entradas com problema:\n- " + "\n- ".join(erros))
+    if p.get("modo") == E.TRIAGEM:
+        so_triagem, motor = True, None
     pasta = pasta_projeto(p, programa)
     pasta.mkdir(parents=True, exist_ok=True)
     log = _log_em_arquivo(log, pasta / "execucao.log")

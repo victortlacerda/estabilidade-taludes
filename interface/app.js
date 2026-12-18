@@ -118,29 +118,65 @@ function tabelaSondagem(son) {
 }
 
 let abaAtiva = "modelo";
+const MODOS_UI = [
+  ["triagem", "1. Só triagem", "Cálculo manual (Bishop simplificado) de todas as combinações de geometria. Não abre o programa."],
+  ["unica", "2. Programa sem otimizador", "Você monta uma geometria e o PROG calcula só ela. Sem correção nem ranking."],
+  ["otimizador", "3. Programa com otimizador", "Triagem de todas as combinações; as melhores vão ao PROG, as reprovadas voltam corrigidas e sai o ranking."],
+];
+function modoAtual() {
+  const v = ($("#f_modo") || {}).value;
+  return Object.keys(ESQ.modos).find((k) => ESQ.modos[k] === v) || "otimizador";
+}
+function nomeProg() { return PROG === "plaxis" ? "PLAXIS 2D" : "Slide"; }
+function escolherModo(k) {
+  const s = $("#f_modo");
+  s.value = ESQ.modos[k];
+  s.dispatchEvent(new Event("change"));
+}
 function mostrarAba(aba) {
+  const modo = modoAtual(), unica = modo === "unica";
+  if (aba === "otimizador" && unica) aba = "modelo";
   abaAtiva = aba;
-  document.querySelectorAll(".abas button").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === aba));
+  document.querySelectorAll(".modos button").forEach((b) => b.classList.toggle("ativa", b.dataset.modo === modo));
+  document.querySelectorAll(".abas button").forEach((b) => {
+    b.classList.toggle("ativa", b.dataset.aba === aba);
+    if (b.dataset.aba === "otimizador") {
+      b.disabled = unica;
+      b.textContent = modo === "otimizador" ? "Geometrias e otimizador" : "Geometrias da triagem";
+      b.title = unica ? "No modo programa sem otimizador a geometria é montada na aba Modelo (seção 2)." : "";
+    }
+  });
   document.querySelectorAll("#formulario .grupo").forEach((d) => { d.hidden = d.dataset.aba !== aba; });
-  const unica = ($("#f_modo") || {}).value === ESQ.modos.unica;
-  $("#aviso-otim").hidden = !(aba === "otimizador" && unica);
-  document.querySelectorAll('#formulario .grupo[data-aba="otimizador"]').forEach((d) => { if (unica) d.hidden = true; });
-  $("#txt-calc-unica").hidden = !unica; $("#txt-calc-otim").hidden = unica;
-  $("#bt-triagem").textContent = unica ? "Só cálculo manual (sem o programa)" : "Só triagem (sem o programa)";
-  if (aba === "otimizador" && !unica) grupoAtivo = "variar";
+  const campoModo = document.querySelector('.campo[data-k="modo"]');
+  if (campoModo) campoModo.hidden = true;     // escolhido nos botões de modo acima das abas
+  const prog = nomeProg();
+  $("#txt-calc").textContent = {
+    triagem: "Só triagem: calcula à mão (Bishop simplificado com busca do círculo crítico) todas as geometrias da aba " +
+      "Geometrias da triagem e gera a memória, sem abrir o programa (cerca de 4 s por geometria).",
+    unica: `Programa sem otimizador: calcula à mão e no ${prog} a geometria montada na seção 2 e gera a memória com o ` +
+      "resultado (FS de cada método, superfície crítica, prints" + (PROG === "plaxis" ? ", deslocamentos e recalques" : "") +
+      "). Nada é corrigido.",
+    otimizador: `Programa com otimizador: faz a triagem, leva as melhores geometrias ao ${prog}, corrige as reprovadas ` +
+      "nas rodadas seguintes e gera a memória com o ranking (mais econômica, equilibrada, mais conservadora).",
+  }[modo];
+  $("#bt-rodar").textContent = { triagem: "Calcular (só triagem)", unica: `Rodar no ${prog} (geometria única)`,
+    otimizador: `Rodar no ${prog} com otimizador` }[modo];
+  $("#bloco-plaxis").style.visibility = modo === "triagem" ? "hidden" : "";
+  if (aba === "otimizador") grupoAtivo = "variar";
   desenhar();
 }
 
 function montarFormulario(proj) {
   const f = $("#formulario");
   f.innerHTML = "";
+  const modos = el("div", { class: "modos" }, ...MODOS_UI.map(([k, tit, txt]) =>
+    el("button", { class: "modo", "data-modo": k, onclick: (e) => { e.preventDefault(); escolherModo(k); } },
+      el("b", {}, tit), el("span", {}, txt.replace("PROG", nomeProg())))));
   const abas = el("div", { class: "abas" },
     el("button", { class: "aba", "data-aba": "modelo", onclick: (e) => { e.preventDefault(); mostrarAba("modelo"); } }, "Modelo"),
     el("button", { class: "aba", "data-aba": "otimizador", onclick: (e) => { e.preventDefault(); mostrarAba("otimizador"); } },
-      "Otimizador"));
-  f.append(abas, el("p", { id: "aviso-otim", class: "dica aviso", hidden: true },
-    "Modo geometria única: o otimizador não é usado. Para estudar várias geometrias, escolha o modo otimizador " +
-    "em '2. Talude e sobrecarga', na aba Modelo."));
+      "Geometrias e otimizador"));
+  f.append(el("h3", { class: "tit-modos" }, "Modo de cálculo"), modos, abas);
   ESQ.grupos.forEach((g, i) => {
     const corpo = el("div", { class: "corpo" }, el("p", { class: "texto-grupo" }, g.texto));
     if (g.id === "solo") corpo.append(tabelaCamadas(proj.camadas || []));
@@ -194,7 +230,7 @@ function condicionais() {
 
 function agendar() {
   condicionais();
-  if ($("#aviso-otim")) mostrarAba(abaAtiva);
+  if ($(".modos")) mostrarAba(abaAtiva);
   clearTimeout(timer);
   timer = setTimeout(async () => {
     desenhar();
@@ -239,7 +275,7 @@ function desenhar() {
     contorno: "Retângulo: contorno do modelo (frente, trás e fundo em múltiplos de H).",
   };
   $("#legenda-croqui").textContent = (txt[grupoAtivo] || "") +
-    (p.modo === ESQ.modos.unica ? " Geometria" : " Exemplo (1.º valor das listas do Otimizador)") + `: face 1V:${br(ex.n, 2)}H, ${ex.m} trecho(s)` + (ex.m > 1 ? ` de ${br(ex.h, 2)} m com bermas de ${br(ex.b, 1)} m` : "") +
+    (p.modo === ESQ.modos.unica ? " Geometria" : " Exemplo (1.º valor de cada lista da aba Geometrias)") + `: face 1V:${br(ex.n, 2)}H, ${ex.m} trecho(s)` + (ex.m > 1 ? ` de ${br(ex.h, 2)} m com bermas de ${br(ex.b, 1)} m` : "") +
     `; L = ${br(ex.L, 2)} m.`;
 }
 
@@ -306,7 +342,7 @@ async function rodar(soTriagem, alternativas, separadas) {
   if (!r.ok) { alert("Não foi possível iniciar:\n- " + (r.erros || []).join("\n- ")); return; }
   $("#andamento").hidden = false; $("#resultado").hidden = true; $("#log").textContent = ""; nLog = 0; pidServidor = null;
   $("#p-aviso").className = "dica";
-  $("#bt-rodar").disabled = $("#bt-triagem").disabled = true;
+  $("#bt-rodar").disabled = true;
   clearInterval(poll);
   poll = setInterval(acompanhar, 1000);
 }
@@ -344,7 +380,7 @@ async function acompanhar() {
       $("#p-aviso").className = "erro";
       $("#p-aviso").textContent = "A janela do programa foi fechada (o cálculo parou). Abra o programa de novo e clique em Rodar: " +
         "ele retoma do caso onde parou. O registro completo fica em resultados/<projeto>/execucao.log.";
-      $("#bt-rodar").disabled = $("#bt-triagem").disabled = false;
+      $("#bt-rodar").disabled = false;
     }
     return;
   }
@@ -354,7 +390,7 @@ async function acompanhar() {
     $("#p-aviso").className = "erro";
     $("#p-aviso").textContent = "O programa que estava calculando foi fechado e esta página agora fala com outro. " +
       "Clique em Rodar de novo: os casos já calculados não são refeitos. Registro em resultados/<projeto>/execucao.log.";
-    $("#bt-rodar").disabled = $("#bt-triagem").disabled = false;
+    $("#bt-rodar").disabled = false;
     return;
   }
   nLog = r.n;
@@ -362,7 +398,7 @@ async function acompanhar() {
   painel(r);
   if (!r.rodando) {
     clearInterval(poll);
-    $("#bt-rodar").disabled = $("#bt-triagem").disabled = false;
+    $("#bt-rodar").disabled = false;
     if (r.resumo) mostrarResultado(r.resumo);
     carregarCalculadas();
   }
@@ -437,8 +473,6 @@ async function iniciar() {
   const nome = PROG === "plaxis" ? "PLAXIS 2D" : "Slide";
   $("#titulo").textContent = `Talude sem contenção · ${nome}`;
   document.title = `Talude sem contenção · ${nome}`;
-  $("#bt-rodar").textContent = `Rodar no ${nome}`;
-  $("#rot-rodar").textContent = `Rodar no ${nome}`;
   $("#rodape-prog").textContent = `programa do ${nome}`;
   montarFormulario(ESQ.padrao);
   const sel = $("#lista-projetos");
@@ -467,8 +501,7 @@ async function iniciar() {
     const r = await api("/api/salvar", coletar());
     alert(r.ok ? `Projeto salvo em ${r.arquivo}` : "Não foi possível salvar.");
   });
-  $("#bt-triagem").addEventListener("click", () => rodar(true));
-  $("#bt-rodar").addEventListener("click", () => rodar(false));
+  $("#bt-rodar").addEventListener("click", () => rodar(modoAtual() === "triagem"));
   $("#bt-abrir-plaxis").addEventListener("click", async () => {
     const r = await api("/api/abrir_plaxis", { exe: $("#f_plaxis_exe").value, porta: $("#f_plaxis_porta").value,
       senha: $("#senha-plaxis").value });
