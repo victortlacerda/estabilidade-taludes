@@ -20,14 +20,22 @@ Histórico em [HISTORICO.md](HISTORICO.md), próximos passos em [ROADMAP.md](ROA
 2. Dois cliques em **`PROGRAMA_SLIDE.bat`** ou **`PROGRAMA_PLAXIS.bat`**. Abre o navegador em
    `http://127.0.0.1:8776` (Slide) ou `:8775` (PLAXIS); portas diferentes das do app da cortina, para os dois
    poderem ficar abertos juntos.
-3. Preencha de cima para baixo. À direita, a seção do talude em escala acompanha o que você digita (1.º valor
+3. Escolha o **modo de cálculo** (seção 2, aba **Modelo**):
+   - **geometria única**: você monta uma geometria (inclinação da face, altura entre bermas e largura da
+     berma) e o programa calcula só ela, à mão e no Slide/PLAXIS, e mostra o resultado. Sem otimizador.
+   - **otimizador**: o programa estuda todas as combinações da aba **Otimizador** (listas de n, altura entre
+     bermas e largura, rodadas de correção), leva as melhores ao programa e faz o ranking.
+   Preencha de cima para baixo. À direita, a seção do talude em escala acompanha o que você digita (1.º valor
    de cada lista) e o painel "Calculado pelo programa" mostra cada valor adotado com a conta.
 4. **Só triagem** (sem o programa, cerca de 4 s por geometria) ou **Rodar no Slide / PLAXIS 2D**.
    - Slide: o motor é o `aslidew.exe` da pasta do Slide (padrão `C:\Users\User\Desktop\Slide`); os prints de
      tela abrem o `Slide.exe` e o `SlideInterpret.exe` dessa mesma pasta.
    - PLAXIS: a senha do servidor de scripts vai no campo da página, na variável `PLAXIS_PASSWORD` ou em
      `windows\senha_plaxis.txt` (nunca no projeto nem no GitHub).
-5. Resultados em `resultados\<projeto>_<programa>\`: `triagem.csv`, `analisadas.json`, `resumo.json`,
+5. **Memória de cálculo** (seção 1): **completa** (todo o passo a passo), **simplificada** (entradas,
+   resultados, cálculos principais de cada geometria escolhida, gráficos e prints principais, para
+   apresentar) ou **as duas** (a simplificada vai para `memoria_simplificada\`).
+6. Resultados em `resultados\<projeto>_<programa>\`: `triagem.csv`, `analisadas.json`, `resumo.json`,
    `figuras\`, `casos\<caso>\` (modelos `.slim`/`.p2dx`) e `memoria\memoria_de_calculo.{html,pdf,docx}`.
    Pode interromper: ao rodar de novo, o que já foi calculado é lido do disco.
 
@@ -83,7 +91,11 @@ deslocamento da face, recalque da crista por fase e curva ΣMsf (PLAXIS).
 
 `exemplos\exemplo_talude.json`: talude de corte de 12 m (colúvio sobre solo residual), NA a 5 m da crista,
 q = 20 kPa, 25 geometrias (n de 1,0 a 2,0; sem bermas, 2 ou 3 trechos; bermas de 2 ou 3 m). A memória gerada
-no Slide real fica em `exemplos\memoria_exemplo_slide\` e os modelos calculados em `exemplos\modelos\`.
+no Slide real fica em `exemplos\memoria_exemplo_slide\` (completa e simplificada) e os modelos calculados em
+`exemplos\modelos\`.
+
+`exemplos\exemplo_talude_geometria_unica.json`: o mesmo talude no modo geometria única (1V:1,5H, bermas de
+3 m a cada 6 m). Memória em `exemplos\memoria_exemplo_geometria_unica\`.
 
 ## Estrutura
 

@@ -117,20 +117,42 @@ function tabelaSondagem(son) {
   return el("div", {}, t, el("p", {}, add, " Uma linha por metro de sondagem (N dos 30 cm finais). Deixe vazio para usar o N de cada camada."));
 }
 
+let abaAtiva = "modelo";
+function mostrarAba(aba) {
+  abaAtiva = aba;
+  document.querySelectorAll(".abas button").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === aba));
+  document.querySelectorAll("#formulario .grupo").forEach((d) => { d.hidden = d.dataset.aba !== aba; });
+  const unica = ($("#f_modo") || {}).value === ESQ.modos.unica;
+  $("#aviso-otim").hidden = !(aba === "otimizador" && unica);
+  document.querySelectorAll('#formulario .grupo[data-aba="otimizador"]').forEach((d) => { if (unica) d.hidden = true; });
+  $("#txt-calc-unica").hidden = !unica; $("#txt-calc-otim").hidden = unica;
+  $("#bt-triagem").textContent = unica ? "Só cálculo manual (sem o programa)" : "Só triagem (sem o programa)";
+  if (aba === "otimizador" && !unica) grupoAtivo = "variar";
+  desenhar();
+}
+
 function montarFormulario(proj) {
   const f = $("#formulario");
   f.innerHTML = "";
+  const abas = el("div", { class: "abas" },
+    el("button", { class: "aba", "data-aba": "modelo", onclick: (e) => { e.preventDefault(); mostrarAba("modelo"); } }, "Modelo"),
+    el("button", { class: "aba", "data-aba": "otimizador", onclick: (e) => { e.preventDefault(); mostrarAba("otimizador"); } },
+      "Otimizador"));
+  f.append(abas, el("p", { id: "aviso-otim", class: "dica aviso", hidden: true },
+    "Modo geometria única: o otimizador não é usado. Para estudar várias geometrias, escolha o modo otimizador " +
+    "em '2. Talude e sobrecarga', na aba Modelo."));
   ESQ.grupos.forEach((g, i) => {
     const corpo = el("div", { class: "corpo" }, el("p", { class: "texto-grupo" }, g.texto));
     if (g.id === "solo") corpo.append(tabelaCamadas(proj.camadas || []));
     else if (g.id === "sondagem") corpo.append(tabelaSondagem(proj.sondagem || []));
     for (const c of ESQ.campos.filter((c) => c.g === g.id)) corpo.append(campoHTML(c, proj[c.k] ?? c.padrao));
-    const det = el("details", { class: "grupo", "data-g": g.id }, el("summary", {}, g.titulo), corpo);
+    const det = el("details", { class: "grupo", "data-g": g.id, "data-aba": g.aba || "modelo" }, el("summary", {}, g.titulo), corpo);
     if (i < 11) det.open = true;
     det.addEventListener("toggle", () => { if (det.open) { grupoAtivo = g.id; desenhar(); } });
     f.append(det);
   });
   condicionais();
+  mostrarAba(abaAtiva);
 }
 
 function coletarCamadas() {
@@ -156,20 +178,23 @@ function condicionais() {
   // (ex.: 'sem viga' esconde 'viga como apoio' e, com ele, o vão da mola)
   for (let passo = 0; passo < 4; passo++) {
     for (const c of ESQ.campos) {
-      if (!c.se) continue;
-      const ok = Object.entries(c.se).every(([k, vs]) => {
+      if (!c.se && !c.se_pos) continue;
+      const ok = Object.entries(c.se || {}).every(([k, vs]) => {
         const i = $("#f_" + k); if (!i) return true;
         const dono = document.querySelector(`.campo[data-k="${k}"]`);
         return vs.includes(i.value) && !(dono && dono.hidden);
       });
+      let okPos = true;
+      if (c.se_pos) { const i = $("#f_" + c.se_pos); okPos = !i || num(i.value, 0) > 0; }
       const d = document.querySelector(`.campo[data-k="${c.k}"]`);
-      if (d) d.hidden = !ok;
+      if (d) d.hidden = !(ok && okPos);
     }
   }
 }
 
 function agendar() {
   condicionais();
+  if ($("#aviso-otim")) mostrarAba(abaAtiva);
   clearTimeout(timer);
   timer = setTimeout(async () => {
     desenhar();
@@ -191,7 +216,9 @@ const AZUL = "#1566d1", VERM = "#d62828", VERDE = "#2e9e5b", REALCE = "#ffb300";
 
 // perfil com o 1.º valor de cada lista (n, h_máx entre bermas, b), igual a talude/geometria.py
 function exemplo(p) {
-  const H = num(p.H, 10), n = listaNum(p.v_n)[0] || 1.5, hb = listaNum(p.v_hb)[0] || 0, b0 = listaNum(p.v_b)[0] || 2;
+  const unica = p.modo === ESQ.modos.unica;
+  const H = num(p.H, 10), n = unica ? num(p.n_unico, 1.5) : listaNum(p.v_n)[0] || 1.5;
+  const hb = unica ? num(p.hb_unico, 0) : listaNum(p.v_hb)[0] || 0, b0 = unica ? num(p.b_unico, 2) : listaNum(p.v_b)[0] || 2;
   const m = hb > 0 ? Math.max(1, Math.ceil(H / hb - 1e-9)) : 1, h = H / m, b = m > 1 ? b0 : 0;
   const pts = [[0, -H]]; let x = 0, y = -H;
   for (let i = 0; i < m; i++) { x += n * h; y += h; pts.push([x, y]); if (i < m - 1) { x += b; pts.push([x, y]); } }
@@ -207,12 +234,12 @@ function desenhar() {
     geometria: "Em destaque: altura H, origem do talude e a faixa da sobrecarga.",
     agua: "Em destaque: NA (horizontal na plataforma do pé, reta até a crista, horizontal atrás).",
     solo: "Camadas na ordem da tabela, a partir da cota da crista; a última vai até o fundo.",
-    variar: "Exemplo com o primeiro valor de cada lista. O programa testa todas as combinações.",
+    variar: "O otimizador testa todas as combinações das listas.",
     manual: "Retângulo tracejado: grelha de centros do cálculo manual (e do Slide).",
     contorno: "Retângulo: contorno do modelo (frente, trás e fundo em múltiplos de H).",
   };
   $("#legenda-croqui").textContent = (txt[grupoAtivo] || "") +
-    ` Exemplo: face 1V:${br(ex.n, 2)}H, ${ex.m} trecho(s)` + (ex.m > 1 ? ` de ${br(ex.h, 2)} m com bermas de ${br(ex.b, 1)} m` : "") +
+    (p.modo === ESQ.modos.unica ? " Geometria" : " Exemplo (1.º valor das listas do Otimizador)") + `: face 1V:${br(ex.n, 2)}H, ${ex.m} trecho(s)` + (ex.m > 1 ? ` de ${br(ex.h, 2)} m com bermas de ${br(ex.b, 1)} m` : "") +
     `; L = ${br(ex.L, 2)} m.`;
 }
 
@@ -373,12 +400,16 @@ function mostrarResultado(rs) {
     `${rs.analisadas.length} caso(s) na tabela abaixo. Tempo: ${rs.segundos} s.`));
   const links = el("p", { class: "links" });
   const nomes = { html: "Memória (HTML)", pdf: "Memória (PDF)", docx: "Memória (Word)", triagem: "Triagem (CSV)" };
-  for (const [k, v] of Object.entries(rs.arquivos || {})) links.append(el("a", { href: "/" + v, target: "_blank" },
-    (nomes[k.split(" ")[0]] || k.split(" ")[0]) + (k.includes(" (memoria_") ? " " + k.split(" (memoria_")[1].replace(")", "") : "")));
+  for (const [k, v] of Object.entries(rs.arquivos || {})) {
+    const simples = k.endsWith("simplificada") || String(v).includes("memoria_simplificada");
+    const base = nomes[k.split(" ")[0]] || k;
+    links.append(el("a", { href: "/" + v, target: "_blank" }, simples && base.startsWith("Memória") ? base.replace("Memória", "Memória simplificada") : base));
+  }
   links.append(el("button", { class: "sec peq", onclick: () => api("/api/abrir_pasta", { pasta: rs.pasta }) }, "Abrir a pasta"));
   d.append(links);
   const esc = el("div", { class: "escolhas" });
-  const tit = { mais_economica: "Mais econômica", equilibrada: "Equilibrada", mais_conservadora: "Mais conservadora" };
+  const tit = rs.escolhas.geometria_unica ? { geometria_unica: "Geometria analisada" }
+    : { mais_economica: "Mais econômica", equilibrada: "Equilibrada", mais_conservadora: "Mais conservadora" };
   for (const k of Object.keys(tit)) {
     const e = rs.escolhas[k];
     esc.append(el("div", { class: "cartao" }, el("h3", {}, tit[k]), e ? el("div", {}, el("b", {}, e.id), el("div", {}, e.descricao))

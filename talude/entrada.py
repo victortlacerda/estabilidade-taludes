@@ -20,8 +20,9 @@ from pathlib import Path
 GRUPOS = [
     ("projeto", "1. Identificação", "Nome do projeto e do responsável. Vão para a capa da memória de cálculo."),
     ("geometria", "2. Talude e sobrecarga",
-     "Altura total do talude (do pé à crista), origem do talude e sobrecarga na crista. O terreno é horizontal "
-     "atrás da crista e na plataforma do pé. A inclinação e as bermas são as alternativas (seção 6)."),
+     "Modo de cálculo, altura total do talude (do pé à crista), origem do talude e sobrecarga na crista. O terreno "
+     "é horizontal atrás da crista e na plataforma do pé. No modo geometria única você informa aqui a inclinação e "
+     "as bermas; no modo otimizador elas são as listas da aba Otimizador (seção 6)."),
     ("solo", "3. Camadas de solo",
      "Uma linha por camada, de cima para baixo, a partir da cota da crista, com os parâmetros efetivos. As camadas "
      "são horizontais; a última vai até o fundo do modelo."),
@@ -29,10 +30,10 @@ GRUPOS = [
      "Opcional. Perfil de N_SPT da sondagem (golpes dos 30 cm finais), profundidade a partir da cota da crista. Se "
      "ficar vazio, vale o N_SPT de cada camada. Usado só para estimar o módulo E (Teixeira e Godoy, 1996)."),
     ("agua", "5. Nível d'água", "Linha freática (Water Table no Slide; Water level no PLAXIS) e peso da água."),
-    ("variar", "6. Geometrias a estudar",
-     "Cada combinação destas listas vira uma geometria de talude, calculada à mão (Bishop simplificado) em "
-     "segundos. As melhores (custo × fator de segurança) vão para o programa. Escreva os valores separados por "
-     "vírgula."),
+    ("variar", "6. Otimizador: geometrias a estudar e rodadas",
+     "Só no modo otimizador. Cada combinação destas listas vira uma geometria de talude, calculada à mão (Bishop "
+     "simplificado) em segundos. As melhores (custo × fator de segurança) vão para o programa; as reprovadas voltam "
+     "corrigidas nas rodadas seguintes. Escreva os valores separados por vírgula."),
     ("criterios", "7. Critérios de aceitação", "O que uma geometria precisa atender no programa de cálculo."),
     ("manual", "8. Cálculo manual (triagem)", "Busca da superfície circular do cálculo manual (Bishop simplificado)."),
     ("precos", "9. Preços unitários (R$)", "Usados só para comparar alternativas. Troque pelos do seu orçamento."),
@@ -56,16 +57,20 @@ NIVEIS = ["alto", "médio", "baixo"]
 FS_NBR11682 = {"alto": {"alto": 1.5, "médio": 1.5, "baixo": 1.4},
                "médio": {"alto": 1.5, "médio": 1.4, "baixo": 1.3},
                "baixo": {"alto": 1.4, "médio": 1.3, "baixo": 1.2}}
+OTIM = "otimizador (estuda várias geometrias)"
+UNICA = "geometria única (eu monto o modelo)"
+MEM_COMPLETA, MEM_SIMPLES, MEM_AS_DUAS = "completa", "simplificada", "as duas"
 CORTE = "corte (escavado em etapas)"
 NATURAL = "natural ou existente (sem escavação)"
 
 
 def C(k, g, rot, un, padrao, ajuda, tipo="num", prog="ambos", opcoes=None, minimo=None, maximo=None, livre=False,
-      se=None, rotulos=None):
+      se=None, rotulos=None, se_pos=None):
     """tipo 'lista' com opcoes: caixas de marcar na interface; livre=True aceita também valores digitados.
     se={campo: [valores]}: o campo só aparece (e só vai para a memória) quando o outro campo tem um desses valores."""
     return {"k": k, "g": g, "rot": rot, "un": un, "padrao": padrao, "ajuda": ajuda, "tipo": tipo, "prog": prog,
-            "opcoes": opcoes, "min": minimo, "max": maximo, "livre": livre, "se": se, "rotulos": rotulos}
+            "opcoes": opcoes, "min": minimo, "max": maximo, "livre": livre, "se": se, "rotulos": rotulos,
+            "se_pos": se_pos}
 
 
 def visivel(c, p, _prof=0):
@@ -92,7 +97,26 @@ CAMPOS = [
     C("empresa", "projeto", "Empresa / escritório", "", "", "Opcional. Topo da capa da memória (padrão ABNT).", "txt"),
     C("cidade", "projeto", "Cidade", "", "", "Opcional. Rodapé da capa, com o mês e o ano.", "txt"),
     C("obs", "projeto", "Observações", "", "", "Opcional. Texto livre copiado na memória.", "txt"),
+    C("memoria_tipo", "projeto", "Memória de cálculo", "", MEM_COMPLETA,
+      "completa: todo o passo a passo (entradas, valores adotados, método, triagem, todas as geometrias, fatias, "
+      "prints e custos). simplificada: só as entradas, os resultados, os cálculos principais (geometria, "
+      "FS de Bishop com as somas, FS do programa, custo), os gráficos e os prints principais (poucas páginas, para "
+      "apresentar). as duas: gera as duas, em pastas separadas.", "opcao",
+      opcoes=[MEM_COMPLETA, MEM_SIMPLES, MEM_AS_DUAS]),
     # 2. talude
+    C("modo", "geometria", "Modo de cálculo", "", OTIM,
+      "otimizador: o programa estuda todas as combinações da aba Otimizador, escolhe as melhores pelo custo × FS, "
+      "corrige as reprovadas e faz o ranking. geometria única: você monta uma geometria (inclinação e bermas logo "
+      "abaixo) e o programa calcula só ela (cálculo manual e programa) e mostra o resultado.", "opcao",
+      opcoes=[OTIM, UNICA]),
+    C("n_unico", "geometria", "Inclinação dos taludes entre bermas, 1V : nH", "nH", 1.5,
+      "Só no modo geometria única. Ex.: 1,5 = 1 na vertical para 1,5 na horizontal (33,7°).", minimo=0.1,
+      se={"modo": [UNICA]}),
+    C("hb_unico", "geometria", "Altura máxima entre bermas (0 = sem bermas)", "m", 0.0,
+      "Só no modo geometria única. O talude é dividido em m = ⌈H / altura máxima⌉ trechos iguais, com uma berma "
+      "entre trechos. 0 = um trecho só, sem bermas.", minimo=0.0, se={"modo": [UNICA]}),
+    C("b_unico", "geometria", "Largura da berma", "m", 2.0,
+      "Só com bermas (altura máxima entre bermas > 0).", minimo=0.1, se={"modo": [UNICA]}, se_pos="hb_unico"),
     C("H", "geometria", "Altura total do talude H (geometria do External Boundary no Slide) (geometria dos Soil polygons no PLAXIS)", "m", 10.0,
       "Desnível entre a plataforma do pé e o terreno atrás da crista.", minimo=1.0, maximo=60.0),
     C("origem", "geometria", "Origem do talude (Initial phase no PLAXIS)", "", CORTE,
@@ -152,17 +176,17 @@ CAMPOS = [
     C("u_max_mm", "criterios", "Deslocamento máximo da face e da crista (|u| no PLAXIS)", "mm", 0.0,
       "Maior deslocamento total dos pontos da face e da crista na última fase antes da Safety. 0 = não verificar "
       "(o valor aparece na memória só como informação).", minimo=0, prog="plaxis"),
-    C("pareto_max", "criterios", "Máximo de geometrias na rodada 1 (pontos de Pareto)", "", 12,
+    C("pareto_max", "variar", "Máximo de geometrias na rodada 1 (pontos de Pareto)", "", 12,
       "Na rodada 1 vão para o programa todos os pontos da fronteira de Pareto custo × FS da triagem (mais a mais "
       "barata que passa e a de maior FS), até este limite.", "int", minimo=1),
-    C("n_software", "criterios", "Geometrias por rodada no programa", "", 6,
+    C("n_software", "variar", "Geometrias por rodada no programa", "", 6,
       "Quantas geometrias vão para o PLAXIS/Slide em cada rodada de correção.", "int", minimo=1),
-    C("rodadas", "criterios", "Rodadas", "", 2,
+    C("rodadas", "variar", "Rodadas", "", 2,
       "Rodada 1: a seleção da triagem. Rodada 2 em diante: cada reprovada volta corrigida. Com r = FS_mín / FS (o "
       "que falta no FS), a nova inclinação é n · r (pelo talude infinito, FS ∝ 1 / tan β = n), arredondada para "
       "cima no passo abaixo; nas geometrias com bermas, outra versão mantém a face e alarga as bermas até a mesma "
       "projeção horizontal L · r. Com 1, só a seleção inicial.", "int", minimo=1, maximo=5),
-    C("passo_n", "criterios", "Arredondamento da inclinação corrigida (n)", "nH", 0.25,
+    C("passo_n", "variar", "Arredondamento da inclinação corrigida (n)", "nH", 0.25,
       "A inclinação corrigida n · r é arredondada para cima neste passo.", minimo=0.05),
     # 8. manual
     C("fatias", "manual", "Número de fatias (Slices no Slide)", "", 25,
@@ -234,10 +258,13 @@ CAMPOS = [
       "O fundo do modelo fica k · H abaixo da plataforma do pé. Se a superfície crítica encostar no fundo, o "
       "programa avisa para aprofundar.", minimo=0.2, maximo=10),
 ]
-for _c in CAMPOS:   # sobrecarga: início e fim só com q > 0 (tratado na interface e em visivel_q)
-    if _c["se"] == {"q": None}:
+_OTIM = {"modo": [OTIM]}
+for _c in CAMPOS:
+    if _c["se"] == {"q": None}:     # sobrecarga: início e fim só com q > 0
         _c["se"] = None
-        _c["se_q"] = True
+        _c["se_pos"] = "q"
+    if _c["g"] == "variar" and not _c["se"]:     # aba Otimizador: só no modo otimizador
+        _c["se"] = _OTIM
 _POR_CHAVE = {c["k"]: c for c in CAMPOS}
 POR_CHAVE = _POR_CHAVE
 
@@ -270,9 +297,9 @@ def colunas_camada(programa):
 
 
 def visivel_campo(c, p):
-    if c.get("se_q"):
+    if c.get("se_pos"):
         try:
-            if float(str(p.get("q") or 0).replace(",", ".")) <= 0:
+            if float(str(p.get(c["se_pos"]) or 0).replace(",", ".")) <= 0:
                 return False
         except ValueError:
             return True
@@ -311,7 +338,9 @@ def esquema(programa):
         if c["prog"] in ("ambos", programa):
             campos.append(dict(c, rot=so_programa(c["rot"], programa), ajuda=so_programa(c["ajuda"], programa)))
     return {"programa": programa,
-            "grupos": [{"id": g, "titulo": t, "texto": so_programa(x, programa)} for g, t, x in grupos],
+            "grupos": [{"id": g, "titulo": t, "texto": so_programa(x, programa),
+                        "aba": "otimizador" if g == "variar" else "modelo"} for g, t, x in grupos],
+            "modos": {"otimizador": OTIM, "unica": UNICA},
             "campos": campos,
             "camada_colunas": [{"k": k, "rot": so_programa(r, programa), "un": u, "tipo": t}
                                for k, r, u, t, _ in colunas_camada(programa)],
@@ -375,6 +404,8 @@ def normalizar(p):
                 base[c["k"]] = x
             elif c["tipo"] == "lista":
                 base[c["k"]] = lista(v)
+                if not visivel_campo(c, base):
+                    continue
                 if not base[c["k"]]:
                     erros.append(f"{c['rot']}: lista vazia")
                 elif any(not isinstance(x, float) for x in base[c["k"]]):
@@ -385,13 +416,14 @@ def normalizar(p):
                     erros.append(f"{c['rot']}: escolha uma das opções ({base[c['k']]!r} não existe)")
         except (TypeError, ValueError):
             erros.append(f"{c['rot']}: valor inválido ({v!r})")
-    if not erros:
+    if not erros and base.get("modo") == OTIM:
         if any(n <= 0 for n in base["v_n"]):
             erros.append("inclinação n: use valores maiores que 0")
         if any(h < 0 for h in base["v_hb"]):
             erros.append("altura entre bermas: use 0 (sem bermas) ou valores positivos")
         if any(b <= 0 for b in base["v_b"]):
             erros.append("largura da berma: use valores maiores que 0")
+    if not erros:
         if base["q"] > 0 and base["q_x2"] <= base["q_x1"]:
             erros.append("o fim da sobrecarga deve ficar depois do início")
     cams = []
@@ -515,7 +547,7 @@ def derivados(p):
         f"L = k_tras · H = {br(p['k_tras'])} · {br(H)} = {br(p['k_tras'] * H)} m além da crista (a crista anda "
         "com a inclinação de cada geometria)")
     # geometria de cada combinação: quantos trechos
-    for hb in sorted(set(p["v_hb"])):
+    for hb in sorted(set(grade(p)["hb"])):
         m = 1 if hb <= 0 else max(1, math.ceil(H / hb - 1e-9))
         add(f"m_{hb}", "Sem bermas (h_máx = 0): trechos" if hb <= 0 else f"Trechos com altura máxima {br(hb, 1)} m entre bermas", m, "",
             "sem bermas: 1 trecho" if hb <= 0 else
@@ -543,5 +575,8 @@ def derivados(p):
 
 
 def grade(p):
-    """Listas a combinar (n, hb, b). Sem bermas, a largura da berma não importa (uma combinação só)."""
+    """Listas a combinar (n, hb, b). Sem bermas, a largura da berma não importa (uma combinação só).
+    Modo geometria única: só a geometria informada na seção 2."""
+    if p.get("modo") == UNICA:
+        return {"n": [p["n_unico"]], "hb": [p["hb_unico"]], "b": [p["b_unico"]]}
     return {"n": sorted(set(p["v_n"])), "hb": sorted(set(p["v_hb"])), "b": sorted(set(p["v_b"]))}

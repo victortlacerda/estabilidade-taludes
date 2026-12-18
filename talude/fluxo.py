@@ -22,7 +22,9 @@ from . import entrada as E
 from . import memoria as MEM
 
 IGNORAR_NO_HASH = {"nome", "obra", "responsavel", "empresa", "cidade", "obs", "plaxis_senha", "slide_capturar_tela",
-                   "plaxis_python", "plaxis_porta", "slide_aslide", "slide_exe", "slide_timeout"}
+                   "plaxis_python", "plaxis_porta", "slide_aslide", "slide_exe", "slide_timeout",
+                   "memoria_tipo", "modo", "n_unico", "hb_unico", "b_unico", "v_n", "v_hb", "v_b", "pareto_max",
+                   "n_software", "rodadas", "passo_n"}  # mudam quais geometrias rodam, não o cálculo de cada uma
 RAIZ = Path(__file__).resolve().parents[1]
 
 
@@ -117,7 +119,9 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
     adot, der = E.derivados(p)
     fs_min = der["FS_min"]
 
-    etapa("1. Triagem manual de todas as geometrias (Bishop simplificado)")
+    unica = p.get("modo") == E.UNICA
+    etapa("1. Cálculo manual da geometria (Bishop simplificado)" if unica else
+          "1. Triagem manual de todas as geometrias (Bishop simplificado)")
 
     def avanco(k, n, dt):
         falta = dt / k * (n - k)
@@ -138,12 +142,15 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
                 x = A.avaliar(p, {k: h["alt"][k] for k in ("n", "hb", "b")}, fs_min)
                 por_id[x["alt"]["id"]] = x
         motor.progresso = lambda txt: prog(detalhe=txt)
-        n1 = max(p["n_software"], min(len(A.pareto(itens)), p.get("pareto_max", 12)))
-        fila = A.selecionar(itens, n1, assinatura=motor.assinatura)
+        if unica:
+            fila, n_rodadas = list(itens), 1
+        else:
+            n1 = max(p["n_software"], min(len(A.pareto(itens)), p.get("pareto_max", 12)))
+            fila, n_rodadas = A.selecionar(itens, n1, assinatura=motor.assinatura), p["rodadas"]
         motor.abrir(p, log)
         tempos, vistos = [], set()
         try:
-            for rodada in range(1, p["rodadas"] + 1):
+            for rodada in range(1, n_rodadas + 1):
                 if not fila:
                     break
                 log(f"\n--- Rodada {rodada}: {len(fila)} geometria(s)")
@@ -153,7 +160,7 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
                     por_id[ida] = item
                     vistos.add(ida)
                     log(f"[{k}/{len(fila)}] {ida}: {item['descricao']}")
-                    restam = (len(fila) - k + 1) + (p["rodadas"] - rodada) * p["n_software"]
+                    restam = (len(fila) - k + 1) + (n_rodadas - rodada) * (0 if unica else p["n_software"])
                     prog(rodada=rodada, k=k, n=len(fila), alt=ida, detalhe="", restantes_max=restam)
                     t_alt = time.time()
                     resultados = motor.rodar(item, p, der, pasta / "casos", log)
@@ -175,7 +182,7 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
                         analisadas = [h for h in analisadas if h["id"] != res["id"]] + [reg]
                         feitos[res["id"]] = reg
                         gravar_json(pasta / "analisadas.json", analisadas)
-                        if "FS" in v["motivos"] and res.get("principal", True):
+                        if "FS" in v["motivos"] and res.get("principal", True) and not unica:
                             proximas += A.corrigir(p, item, v["FS"], fs_min)
                 ja = set(vistos)
                 geo_vistas, unicas = {motor.assinatura(por_id[i]) for i in ja if i in por_id}, []
@@ -200,7 +207,7 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
     else:
         linhas = [{"id_alt": x["alt"]["id"], "custo": x["manual"]["custo"]["total"], "aprovado": x["manual"]["ok"],
                    "margem_min": round(x["manual"]["robustez"], 3)} for x in itens]
-    esc = A.ranking(linhas)
+    esc = {"geometria_unica": itens[0]["alt"]["id"]} if unica else A.ranking(linhas)
     if not esc:
         log("\nNenhuma geometria aprovada: veja os motivos na memória e amplie as listas de geometrias (seção 6).")
         cand = sorted(linhas, key=lambda l: -(l.get("margem_min") or 0))
@@ -210,8 +217,18 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
     etapa("3. Croquis e gráficos")
     figs = desenhar(p, fs_min, esc, por_id, itens, analisadas, pasta, log)
     etapa("4. Memória de cálculo")
-    arqs = MEM.gerar(p, adot, der, itens, total, analisadas, esc, por_id, figs, motor, pasta,
-                     so_triagem or not motor, log, linhas_rank=linhas)
+    tipo = p.get("memoria_tipo", E.MEM_COMPLETA)
+    arqs = {}
+    if tipo in (E.MEM_COMPLETA, E.MEM_AS_DUAS):
+        arqs = MEM.gerar(p, adot, der, itens, total, analisadas, esc, por_id, figs, motor, pasta,
+                         so_triagem or not motor, log, linhas_rank=linhas)
+    if tipo in (E.MEM_SIMPLES, E.MEM_AS_DUAS):
+        a2 = MEM.gerar_simplificada(p, adot, der, itens, total, analisadas, esc, por_id, figs, motor, pasta, log,
+                                    linhas_rank=linhas)
+        if arqs:
+            arqs.update({f"{k} simplificada": v for k, v in a2.items() if k != "triagem"})
+        else:
+            arqs = a2
     resumo = montar_resumo(p, programa, itens, total, analisadas, esc, por_id, arqs, pasta, time.time() - t0)
     gravar_json(pasta / "resumo.json", resumo)
     log(f"\nPronto em {time.time() - t0:.0f} s. Memória: {arqs.get('html')}")
@@ -225,7 +242,8 @@ def desenhar(p, fs_min, esc, por_id, itens, analisadas, pasta, log):
     pf.mkdir(parents=True, exist_ok=True)
     figs = {"_geral": []}
     try:
-        figs["_geral"] += CR.graficos_gerais(p, fs_min, itens, analisadas, por_id, pf)
+        if p.get("modo") != E.UNICA:
+            figs["_geral"] += CR.graficos_gerais(p, fs_min, itens, analisadas, por_id, pf)
     except Exception as e:  # noqa: BLE001
         log(f"  gráficos gerais falharam: {type(e).__name__}: {e}")
     for chave, ida in esc.items():

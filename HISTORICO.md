@@ -1,5 +1,25 @@
 # HISTÓRICO
 
+## 18/12/2026: modo geometria única, aba do otimizador e memória simplificada
+
+Pedido: opção de memória simplificada (entradas, resultados, cálculos, gráficos e prints principais) e opção
+com ou sem otimizador, com o otimizador numa aba separada para a entrada ficar mais simples.
+
+- Campo `modo` (seção 2): "otimizador" ou "geometria única". Na geometria única entram `n_unico`, `hb_unico` e
+  `b_unico` (a largura some sem bermas); `grade()` devolve só essa geometria; o fluxo roda uma rodada, sem
+  correção e sem ranking (escolha `geometria_unica`); a memória completa troca a triagem por um parágrafo.
+- Interface: abas **Modelo** e **Otimizador**. A seção 6 (listas, Pareto, geometrias por rodada, rodadas e
+  arredondamento de n) foi para a aba Otimizador; no modo geometria única a aba só mostra um aviso. O croqui
+  ganhou mais largura.
+- Campo `memoria_tipo` (seção 1): completa, simplificada ou as duas. `memoria.gerar_simplificada`: resumo,
+  entradas em tabelas, resultados, gráficos gerais e, por geometria escolhida, os cálculos principais
+  (β, bermas e L, Bishop com o círculo e as somas, FS do programa, deslocamentos, composição do custo), a
+  seção, as forças nas fatias, o FS por método e os prints de resultado.
+- Campos do otimizador, do modo e da memória fora do hash das entradas: mudar a lista de geometrias não
+  descarta mais os casos já calculados.
+- Testado no Slide real: geometria única n1,5 hb6 b3 (FS 1,653, GLE não circular; manual 1,670) e o exemplo
+  com as duas memórias.
+
 ## 18/12/2026: primeira versão (adaptação do app da cortina atirantada)
 
 Pedido: adaptar o app da cortina atirantada para estabilidade de taludes sem nenhuma contenção e criar um

@@ -8,7 +8,7 @@ h2 { color: var(--azul); margin: 0 0 8px; font-size: 18px; }
 h3 { margin: 0 0 8px; font-size: 14px; color: var(--azul); }
 .sub { margin: 0; color: var(--cinza); max-width: 820px; }
 .acoes-topo { display: flex; gap: 8px; align-items: center; }
-main { display: grid; grid-template-columns: minmax(520px, 1fr) 520px; gap: 20px; padding: 20px 28px; align-items: start; }
+main { display: grid; grid-template-columns: minmax(520px, 1fr) minmax(520px, 1.1fr); gap: 20px; padding: 20px 28px; align-items: start; }
 #painel { position: sticky; top: 96px; max-height: calc(100vh - 110px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
 .cartao { background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 14px 16px; }
 .cartao.largo { margin: 0 28px 24px; }
@@ -103,3 +103,8 @@ details.drop summary { padding: 6px 10px; cursor: pointer; }
 .ex-lista { margin: 4px 0; padding-left: 18px; line-height: 1.8; }
 .ex-lista .dica { margin-left: 6px; }
 body.plaxis .ex-slide, body.slide .ex-plaxis { display: none; }
+.abas { display: flex; gap: 6px; margin-bottom: 12px; position: sticky; top: 96px; z-index: 3; background: #f5f7fa; padding: 4px 0; }
+.abas button { background: #fff; color: var(--azul); border-radius: 8px 8px 0 0; }
+.abas button.ativa { background: var(--azul); color: #fff; }
+.aviso { background: #fff8e1; border: 1px solid #ffe08a; padding: 8px 12px; border-radius: 6px; }
+#croqui-corte svg { width: 100%; height: auto; }

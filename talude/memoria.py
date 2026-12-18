@@ -41,7 +41,8 @@ REF_PROGRAMA = {
               "Rocscience, 2010."],
 }
 NOMES_ESC = {"melhor_reprovada": "Melhor entre as reprovadas (NÃO aprovada)", "mais_economica": "Mais econômica",
-             "equilibrada": "Equilibrada", "mais_conservadora": "Mais conservadora"}
+             "equilibrada": "Equilibrada", "mais_conservadora": "Mais conservadora",
+             "geometria_unica": "Geometria analisada"}
 
 
 def _valor_campo(c, v):
@@ -158,10 +159,11 @@ def tabela_analisadas(doc, analisadas, por_id, fs_min, motor, p):
     if not analisadas:
         doc.p("Nenhuma geometria foi calculada no programa nesta execução (só triagem).")
         return
-    doc.p("Seleção para o programa: pontos da fronteira de Pareto custo × FS da triagem, a mais barata que fecha e "
-          "a melhor de cada família (com e sem bermas). As reprovadas (FS < FS mínimo) voltam corrigidas na rodada "
-          "seguinte: face mais suave (n' = n · FS_min / FS, arredondado para cima no passo de n) e, com bermas, "
-          "bermas mais largas até a projeção L' = L · FS_min / FS.")
+    if p.get("modo") != E.UNICA:
+        doc.p("Seleção para o programa: pontos da fronteira de Pareto custo × FS da triagem, a mais barata que fecha "
+              "e a melhor de cada família (com e sem bermas). As reprovadas (FS < FS mínimo) voltam corrigidas na "
+              "rodada seguinte: face mais suave (n' = n · FS_min / FS, arredondado para cima no passo de n) e, com "
+              "bermas, bermas mais largas até a projeção L' = L · FS_min / FS.")
     cab = ["Caso", "Rodada", "Custo (R$/m)", "FS manual", "FS programa", "Governa", "Situação"]
     if any(h["v"].get("u_max_mm") is not None for h in analisadas):
         cab.insert(6, "|u| face (mm)")
@@ -291,7 +293,7 @@ def passo_a_passo(doc, num, titulo, item, p, fs_min, res_prog, figs, pasta, prog
                   br(f["ma"], 3), br(f["T"], 1), br(f["S"], 1)] for k, f in enumerate(ff, 1)],
                 "Fatias da superfície crítica. W inclui a sobrecarga; Resistência = [c' b + (W − u b) tan φ'] / m_α.")
         sT, sS = sum(f["T"] for f in ff), sum(f["S"] for f in ff)
-        doc.eq(rf"FS = \frac{{{br(sS, 1)}}}{{{br(sT, 1)}}} = {br(sS / sT, 3)}")
+        doc.eq(rf"FS = \frac{{{_m(br(sS, 1))}}}{{{_m(br(sT, 1))}}} = {_m(br(sS / sT, 3))}")
         doc.p(f"FS de Bishop simplificado = **{br(m['FS'], 3)}** "
               + (f"≥ FS mínimo = {br(fs_min, 2)}: fecha." if m["ok"] else f"< FS mínimo = {br(fs_min, 2)}: não fecha.")
               + (" Avisos: " + "; ".join(lem["avisos"]) + "." if lem.get("avisos") else ""))
@@ -357,28 +359,43 @@ def gerar(p, adot, der, itens, total, analisadas, esc, por_id, figs, motor, past
                               "natureza": f"Memória de cálculo de estabilidade de talude sem estrutura de contenção: "
                                           f"geometrias estudadas, verificação no {rot} e escolha da geometria. "
                                           f"Gerada em {time.strftime('%d/%m/%Y %H:%M')}."})
+    unica = p.get("modo") == E.UNICA
     doc.h(1, "1. Objetivo e método")
-    doc.p(f"Estudar geometrias para um talude {'em corte' if p['origem'] == E.CORTE else 'natural'} de H = "
-          f"{br(p['H'])} m sem estrutura de contenção (só inclinação da face, bermas e drenagem superficial) e "
-          f"escolher a mais econômica, a equilibrada e a mais conservadora entre as que atendem ao FS mínimo de "
-          f"{br(fs_min, 2)}. Geometrias estudadas: **{total}**; com FS manual ≥ FS mínimo: "
-          f"**{sum(1 for x in itens if x['manual']['ok'])}**; calculadas no {rot}: "
-          f"**{len({h['id_alt'] for h in analisadas})}**.")
-    doc.lista(["Triagem: cada combinação de inclinação da face (n), altura máxima entre bermas e largura das bermas "
-               "é calculada à mão pelo método de Bishop simplificado com busca do círculo crítico (seção 4).",
-               "Seleção: fronteira de Pareto custo × FS; as escolhidas vão para o programa.",
-               f"{rot}: " + (motor.descricao_metodo if motor else "não usado nesta execução (só triagem)."),
-               "As reprovadas voltam corrigidas na rodada seguinte (face mais suave ou bermas mais largas).",
-               "Ranking entre as aprovadas: mais econômica, mais conservadora e equilibrada."])
+    if unica:
+        it = por_id[esc["geometria_unica"]]
+        doc.p(f"Verificar a estabilidade de um talude {'em corte' if p['origem'] == E.CORTE else 'natural'} de H = "
+              f"{br(p['H'])} m sem estrutura de contenção, na geometria montada pelo usuário ({it['descricao']}), "
+              f"contra o FS mínimo de {br(fs_min, 2)}. Modo geometria única: sem otimizador, sem ranking.")
+        doc.lista(["Cálculo manual pelo método de Bishop simplificado com busca do círculo crítico (seção 4).",
+                   f"{rot}: " + (motor.descricao_metodo if motor else "não usado nesta execução (só cálculo manual).")])
+    if not unica:
+        doc.p(f"Estudar geometrias para um talude {'em corte' if p['origem'] == E.CORTE else 'natural'} de H = "
+              f"{br(p['H'])} m sem estrutura de contenção (só inclinação da face, bermas e drenagem superficial) e "
+              f"escolher a mais econômica, a equilibrada e a mais conservadora entre as que atendem ao FS mínimo de "
+              f"{br(fs_min, 2)}. Geometrias estudadas: **{total}**; com FS manual ≥ FS mínimo: "
+              f"**{sum(1 for x in itens if x['manual']['ok'])}**; calculadas no {rot}: "
+              f"**{len({h['id_alt'] for h in analisadas})}**.")
+        doc.lista(["Triagem: cada combinação de inclinação da face (n), altura máxima entre bermas e largura das bermas "
+                   "é calculada à mão pelo método de Bishop simplificado com busca do círculo crítico (seção 4).",
+                   "Seleção: fronteira de Pareto custo × FS; as escolhidas vão para o programa.",
+                   f"{rot}: " + (motor.descricao_metodo if motor else "não usado nesta execução (só triagem)."),
+                   "As reprovadas voltam corrigidas na rodada seguinte (face mais suave ou bermas mais largas).",
+                   "Ranking entre as aprovadas: mais econômica, mais conservadora e equilibrada."])
     if p.get("obs"):
         doc.p("Observações do usuário: " + p["obs"])
     secao_entradas(doc, p, programa)
     secao_adotados(doc, adot, motor, p, der)
     secao_metodo_manual(doc, p)
-    secao_triagem(doc, p, itens, total, fs_min, figs.get("_geral") or [])
+    if unica:
+        doc.h(1, "5. Geometria única")
+        doc.p("Modo geometria única: não há triagem nem otimização; a única geometria é a informada na seção 2.")
+    else:
+        secao_triagem(doc, p, itens, total, fs_min, figs.get("_geral") or [])
     tabela_analisadas(doc, analisadas, por_id, fs_min, motor, p)
     num = 7
-    if esc and "melhor_reprovada" not in esc:
+    if unica:
+        pass
+    elif esc and "melhor_reprovada" not in esc:
         quadro_decisao(doc, num, esc, linhas_rank, por_id, analisadas, rot)
         num += 1
     else:
@@ -387,7 +404,7 @@ def gerar(p, adot, der, itens, total, analisadas, esc, por_id, figs, motor, past
               "largas ou mais bermas) ou reveja os parâmetros. A seção seguinte mostra a reprovada de maior margem.")
         num += 1
     mostradas = {}
-    for chave in ("mais_economica", "equilibrada", "mais_conservadora", "melhor_reprovada"):
+    for chave in ("geometria_unica", "mais_economica", "equilibrada", "mais_conservadora", "melhor_reprovada"):
         if chave not in esc or esc[chave] not in por_id:
             continue
         if esc[chave] in mostradas:
@@ -409,7 +426,10 @@ def gerar(p, adot, der, itens, total, analisadas, esc, por_id, figs, motor, past
                "O custo é comparativo (quantidades por metro × preços informados); não substitui o orçamento."]
               + (motor.limitacoes if motor else []))
     doc.referencias(sorted(REFERENCIAS + REF_PROGRAMA.get(programa, []), key=lambda r: r.replace("*", "")))
-    pm = pasta / nome_memoria
+    return _exportar(doc, pasta / nome_memoria, pasta, log)
+
+
+def _exportar(doc, pm, pasta, log):
     pm.mkdir(parents=True, exist_ok=True)
     html = DOC.para_html(doc, pm / "memoria_de_calculo.html")
     arqs = {"html": html, "triagem": pasta / "triagem.csv"}
@@ -429,3 +449,155 @@ def gerar(p, adot, der, itens, total, analisadas, esc, por_id, figs, motor, past
     except Exception as e:  # noqa: BLE001
         log(f"  Word falhou: {e}")
     return arqs
+
+
+# ---------------------------------------------------------------------- memória simplificada
+GRUPOS_SIMPLES = ("geometria", "solo", "agua", "variar", "criterios", "precos")
+PRINTS_PRINCIPAIS = ("slide_tela_resultado_nao_circular", "slide_tela_resultado_circular", "plaxis_output_")
+
+
+def gerar_simplificada(p, adot, der, itens, total, analisadas, esc, por_id, figs, motor, pasta, log=print,
+                       linhas_rank=None):
+    """Memória curta para apresentar: entradas, resultados, cálculos principais, gráficos e prints principais."""
+    programa = motor.nome if motor else p.get("programa", "")
+    rot = motor.rotulo if motor else "programa"
+    fs_min = der["FS_min"]
+    unica = p.get("modo") == E.UNICA
+    t = time.localtime()
+    meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro",
+             "novembro", "dezembro"]
+    doc = DOC.Documento(f"Memória de cálculo simplificada: {p['nome']}",
+                        f"Estabilidade de talude sem contenção, {rot}",
+                        meta={"empresa": p.get("empresa") or "", "autor": p.get("responsavel") or "",
+                              "obra": p.get("obra") or "", "local": p.get("cidade") or "",
+                              "data": f"{meses[t.tm_mon - 1]} de {t.tm_year}",
+                              "natureza": "Memória de cálculo simplificada (entradas, resultados, cálculos principais, "
+                                          "gráficos e prints principais). O passo a passo completo está na memória completa. Gerada em "
+                                          f"{time.strftime('%d/%m/%Y %H:%M')}."})
+    # 1. resumo
+    doc.h(1, "1. Resumo")
+    origem = "em corte" if p["origem"] == E.CORTE else "natural"
+    if unica:
+        it = por_id[esc["geometria_unica"]]
+        h = [x for x in analisadas if x["id_alt"] == it["alt"]["id"] and x.get("principal", True)]
+        fs = h[0]["v"]["FS"] if h else it["manual"]["FS"]
+        ok = fs is not None and fs >= fs_min
+        doc.p(f"Talude {origem} de H = {br(p['H'])} m, geometria montada pelo usuário: {it['descricao']}. FS = "
+              f"**{br(fs, 3)}** ({rot if h else 'cálculo manual'}) contra o mínimo de {br(fs_min, 2)}: "
+              f"**{'atende' if ok else 'NÃO atende'}**. Custo comparativo: R$ {br(it['manual']['custo']['total'], 0)}/m.")
+    else:
+        doc.p(f"Talude {origem} de H = {br(p['H'])} m sem contenção. {total} geometrias estudadas à mão; "
+              f"{len({h['id_alt'] for h in analisadas})} calculadas no {rot}. FS mínimo = {br(fs_min, 2)} "
+              f"({der and next((a['conta'] for a in adot if a['k'] == 'FS_min'), '')}).")
+        lin = {l["id_alt"]: l for l in linhas_rank or []}
+        rows = []
+        for k in ("mais_economica", "equilibrada", "mais_conservadora", "melhor_reprovada"):
+            if k in esc and esc[k] in por_id:
+                i = esc[k]
+                fsp = [h["v"]["FS"] for h in analisadas if h["id_alt"] == i and h.get("principal", True) and h["v"]["FS"]]
+                rows.append([f"**{NOMES_ESC[k]}**", br(fsp[0], 3) if fsp else "—", br(por_id[i]["manual"]["FS"], 3),
+                             br((lin.get(i) or {}).get("custo") or por_id[i]["manual"]["custo"]["total"], 0),
+                             por_id[i]["descricao"]])
+        doc.tab(["Escolha", f"FS ({rot})", "FS manual", "Custo (R$/m)", "Geometria"], rows,
+                "Geometrias escolhidas.")
+    # 2. entradas
+    doc.h(1, "2. Dados de entrada")
+    n = 0
+    for gid, titulo, _ in E.GRUPOS:
+        if gid not in GRUPOS_SIMPLES:
+            continue
+        if gid == "solo":
+            n += 1
+            doc.h(2, f"2.{n} Camadas de solo")
+            doc.tab(["Camada", "Espessura (m)", "γ (kN/m³)", "γsat (kN/m³)", "c' (kPa)", "φ' (°)"],
+                    [[c["nome"], br(c["espessura"]), br(c["gamma"], 1), br(c["gamma_sat"], 1), br(c["c"], 1),
+                      br(c["phi"], 1)] for c in p["camadas"]])
+            continue
+        campos = [c for c in E.CAMPOS if c["g"] == gid and c["k"] in p and E.visivel_campo(c, p)
+                  and c["prog"] in ("ambos", programa)]
+        if not campos:
+            continue
+        n += 1
+        doc.h(2, f"2.{n} {titulo.split('. ', 1)[1]}")
+        doc.tab(["Item", "Valor", "Unidade"], [[E.so_programa(c["rot"], programa), _valor_campo(c, p[c["k"]]), c["un"]]
+                                               for c in campos])
+    # 3. resultados
+    doc.h(1, "3. Resultados")
+    if analisadas:
+        doc.tab(["Caso", "Custo (R$/m)", "FS manual", "FS programa", "Situação", "Geometria"],
+                [[h["id"], br(h["custo"], 0), br(h.get("FS_manual"), 3), br(h["v"]["FS"], 3) if h["v"]["FS"] else "—",
+                  "aprovada" if h["v"]["aprovado"] else "reprovada", (por_id.get(h["id_alt"]) or {}).get("descricao", "")]
+                 for h in sorted(analisadas, key=lambda h: h["custo"]) if h.get("principal", True)],
+                f"Geometrias calculadas no {rot}, por custo.")
+    else:
+        doc.tab(["Geometria", "FS manual", "Custo (R$/m)", "Situação"],
+                [[x["alt"]["id"], br(x["manual"]["FS"], 3), br(x["manual"]["custo"]["total"], 0),
+                  "atende" if x["manual"]["ok"] else "não atende"]
+                 for x in sorted(itens, key=lambda x: x["manual"]["custo"]["total"])], "Cálculo manual.")
+    for arq, leg in figs.get("_geral") or []:
+        doc.img(arq, leg)
+    # 4. figuras das escolhidas
+    num = 4
+    for chave in ("geometria_unica", "mais_economica", "equilibrada", "mais_conservadora", "melhor_reprovada"):
+        if chave not in esc or esc[chave] not in por_id:
+            continue
+        i = esc[chave]
+        doc.h(1, f"{num}. {NOMES_ESC[chave]}: {i}")
+        _calculos_principais(doc, num, por_id[i], p, fs_min, [h for h in analisadas if h["id_alt"] == i], rot)
+        for arq, leg in figs.get(chave) or []:
+            if any(k in Path(arq).name for k in ("_secao", "_fatias", "_metodos", "_MC_", "_HS_")):
+                doc.img(arq, leg)
+        for h in [h for h in analisadas if h["id_alt"] == i]:
+            for arq, leg, fonte in figuras_caso(pasta, programa, h, p, log):
+                if any(k in Path(arq).name for k in PRINTS_PRINCIPAIS):
+                    doc.img(arq, leg, fonte)
+        num += 1
+    doc.h(1, f"{num}. Observações")
+    doc.lista(["Memória simplificada: o passo a passo completo (valores adotados, tabela das fatias, conferências "
+               "e composição dos custos) está na memória completa.",
+               "Seção plana, camadas horizontais, NA freático sem fluxo; custo comparativo."]
+              + (motor.limitacoes if motor else []))
+    doc.referencias(sorted(REFERENCIAS[:2] + REF_PROGRAMA.get(programa, [])[:1], key=lambda r: r.replace("*", "")))
+    return _exportar(doc, pasta / "memoria_simplificada", pasta, log)
+
+
+def _m(s):
+    """Número com vírgula decimal dentro de uma equação (sem o espaço da vírgula no modo matemático)."""
+    return s.replace(",", "{,}")
+
+
+def _calculos_principais(doc, num, item, p, fs_min, res_prog, rot):
+    """Cálculos principais de uma geometria, em poucas linhas (memória simplificada)."""
+    alt, g, m = item["alt"], item["geo"], item["manual"]
+    pf, lem = g["perfil"], m["lem"]
+    doc.p(item["descricao"] + ".")
+    linhas = [f"Face: β = arctan(1/n) = arctan(1/{br(alt['n'], 2)}) = {br(pf['beta_face'], 1)}°."]
+    if pf["m"] > 1:
+        linhas.append(f"Bermas: m = ⌈H / h_máx⌉ = ⌈{br(g['H'])} / {br(alt['hb'])}⌉ = {pf['m']} trechos de "
+                      f"{br(pf['h'], 2)} m; L = n·H + (m − 1)·b = {br(alt['n'], 2)} · {br(g['H'])} + {pf['m'] - 1} · "
+                      f"{br(pf['b'], 2)} = {br(pf['L'], 2)} m.")
+    else:
+        linhas.append(f"Sem bermas: L = n · H = {br(pf['L'], 2)} m.")
+    doc.lista(linhas)
+    if m["FS"]:
+        ff = forcas_fatias(item)
+        sT, sS = sum(f["T"] for f in ff), sum(f["S"] for f in ff)
+        doc.p(f"Bishop simplificado (cálculo manual): círculo crítico com centro ({br(lem['xc'], 2)}; "
+              f"{br(lem['yc'], 2)}) m e R = {br(lem['R'], 2)} m, {len(ff)} fatias:")
+        doc.eq(rf"FS = \frac{{\sum [c' b + (W - u b) \tan\phi'] / m_\alpha}}{{\sum W \sin\alpha}} = "
+               rf"\frac{{{_m(br(sS, 1))}}}{{{_m(br(sT, 1))}}} = {_m(br(sS / sT, 3))}")
+    tab = [["FS (cálculo manual, Bishop)", br(m["FS"], 3), f"≥ {br(fs_min, 2)}", "ok" if m["ok"] else "NÃO"]]
+    for h in res_prog:
+        v = h["v"]
+        tab.append([f"FS ({rot}{', ' + h['variante'] if h.get('variante') and h['variante'] != 'Slide' else ''}; "
+                    f"{h['res'].get('governa') or 'redução c-φ'})", br(v["FS"], 3) if v["FS"] else "—",
+                    f"≥ {br(fs_min, 2)}", "ok" if v["FS"] and v["FS"] >= fs_min else "NÃO"])
+        if v.get("u_max_mm") is not None:
+            tab.append(["Deslocamento total máximo na face", f"{br(v['u_max_mm'], 1)} mm",
+                        f"≤ {br(p['u_max_mm'], 0)} mm" if p.get("u_max_mm") else "informativo", "—"])
+        if v.get("recalque_mm") is not None:
+            tab.append(["Recalque da crista", f"{br(v['recalque_mm'], 1)} mm", "informativo", "—"])
+    tab.append(["Custo comparativo", f"R$ {br(m['custo']['total'], 0)}/m",
+                " + ".join(f"{it[0].split(' (')[0].lower()} {br(it[4], 0)}" for it in m["custo"]["itens"] if it[4]), ""])
+    doc.tab(["Verificação", "Valor", "Limite / composição", "Situação"], tab)
+
