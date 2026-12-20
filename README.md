@@ -20,7 +20,8 @@ Histórico em [HISTORICO.md](HISTORICO.md), próximos passos em [ROADMAP.md](ROA
 2. Dois cliques em **`PROGRAMA_SLIDE.bat`** ou **`PROGRAMA_PLAXIS.bat`**. Abre o navegador em
    `http://127.0.0.1:8776` (Slide) ou `:8775` (PLAXIS); portas diferentes das do app da cortina, para os dois
    poderem ficar abertos juntos.
-3. Escolha o **modo de cálculo** nos três cartões do topo:
+3. Na seção **Calcular** (embaixo, acima do botão), escolha o **modo de cálculo** nos três cartões e a
+   **memória de cálculo** a gerar:
    - **1. Só triagem**: cálculo manual (Bishop simplificado) de todas as combinações da aba **Geometrias**,
      sem abrir o programa.
    - **2. Programa sem otimizador**: você monta uma geometria (inclinação da face, altura entre bermas e
@@ -34,7 +35,7 @@ Histórico em [HISTORICO.md](HISTORICO.md), próximos passos em [ROADMAP.md](ROA
      tela abrem o `Slide.exe` e o `SlideInterpret.exe` dessa mesma pasta.
    - PLAXIS: a senha do servidor de scripts vai no campo da página, na variável `PLAXIS_PASSWORD` ou em
      `windows\senha_plaxis.txt` (nunca no projeto nem no GitHub).
-5. **Memória de cálculo** (seção 1): **completa** (todo o passo a passo), **simplificada** (entradas,
+5. **Memória de cálculo** (seção Calcular): **completa** (todo o passo a passo), **simplificada** (entradas,
    resultados, cálculos principais de cada geometria escolhida, gráficos e prints principais, para
    apresentar) ou **as duas** (a simplificada vai para `memoria_simplificada\`).
 6. Resultados em `resultados\<projeto>_<programa>\`: `triagem.csv`, `analisadas.json`, `resumo.json`,

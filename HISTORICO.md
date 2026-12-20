@@ -1,5 +1,11 @@
 # HISTÓRICO
 
+## 20/12/2026: modo e memória na seção Calcular
+
+- Os cartões do modo de cálculo e o campo "Memória de cálculo" saíram do início (Identificação e seção 2) e
+  ficam na seção Calcular, logo acima do botão (grupo `calcular` em `entrada.py`, fora do formulário).
+- A barra de abas deixou de ser fixa (cobria parte do texto ao rolar).
+
 ## 18/12/2026: três modos de cálculo explícitos
 
 Pedido: "não ter o otimizador não significa que não deve ser levado ao programa"; três opções: só triagem,

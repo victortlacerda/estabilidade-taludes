@@ -176,7 +176,10 @@ function montarFormulario(proj) {
     el("button", { class: "aba", "data-aba": "modelo", onclick: (e) => { e.preventDefault(); mostrarAba("modelo"); } }, "Modelo"),
     el("button", { class: "aba", "data-aba": "otimizador", onclick: (e) => { e.preventDefault(); mostrarAba("otimizador"); } },
       "Geometrias e otimizador"));
-  f.append(el("h3", { class: "tit-modos" }, "Modo de cálculo"), modos, abas);
+  f.append(abas);
+  $("#modos-calc").innerHTML = ""; $("#modos-calc").append(modos);
+  const cc = $("#campos-calc"); cc.innerHTML = "";     // modo e memória: na seção Calcular, acima do botão
+  for (const c of ESQ.campos.filter((c) => c.g === "calcular")) cc.append(campoHTML(c, proj[c.k] ?? c.padrao));
   ESQ.grupos.forEach((g, i) => {
     const corpo = el("div", { class: "corpo" }, el("p", { class: "texto-grupo" }, g.texto));
     if (g.id === "solo") corpo.append(tabelaCamadas(proj.camadas || []));

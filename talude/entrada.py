@@ -20,7 +20,7 @@ from pathlib import Path
 GRUPOS = [
     ("projeto", "1. Identificação", "Nome do projeto e do responsável. Vão para a capa da memória de cálculo."),
     ("geometria", "2. Talude e sobrecarga",
-     "Modo de cálculo, altura total do talude (do pé à crista), origem do talude e sobrecarga na crista. O terreno "
+     "Altura total do talude (do pé à crista), origem do talude e sobrecarga na crista. O terreno "
      "é horizontal atrás da crista e na plataforma do pé. No modo programa sem otimizador você informa aqui a "
      "inclinação e as bermas; nos outros dois elas são as listas da aba Geometrias e otimizador (seção 6)."),
     ("solo", "3. Camadas de solo",
@@ -99,14 +99,14 @@ CAMPOS = [
     C("empresa", "projeto", "Empresa / escritório", "", "", "Opcional. Topo da capa da memória (padrão ABNT).", "txt"),
     C("cidade", "projeto", "Cidade", "", "", "Opcional. Rodapé da capa, com o mês e o ano.", "txt"),
     C("obs", "projeto", "Observações", "", "", "Opcional. Texto livre copiado na memória.", "txt"),
-    C("memoria_tipo", "projeto", "Memória de cálculo", "", MEM_COMPLETA,
+    C("memoria_tipo", "calcular", "Memória de cálculo", "", MEM_COMPLETA,
       "completa: todo o passo a passo (entradas, valores adotados, método, triagem, todas as geometrias, fatias, "
       "prints e custos). simplificada: só as entradas, os resultados, os cálculos principais (geometria, "
       "FS de Bishop com as somas, FS do programa, custo), os gráficos e os prints principais (poucas páginas, para "
       "apresentar). as duas: gera as duas, em pastas separadas.", "opcao",
       opcoes=[MEM_COMPLETA, MEM_SIMPLES, MEM_AS_DUAS]),
     # 2. talude
-    C("modo", "geometria", "Modo de cálculo", "", OTIM,
+    C("modo", "calcular", "Modo de cálculo", "", OTIM,
       "só triagem: calcula à mão (Bishop simplificado) todas as combinações da aba Geometrias e otimizador e gera "
       "a memória, sem abrir o programa. programa sem otimizador: você monta uma geometria (inclinação e bermas "
       "logo abaixo), o programa (Slide ou PLAXIS) calcula só ela, sem correção nem ranking, e mostra o resultado. "
