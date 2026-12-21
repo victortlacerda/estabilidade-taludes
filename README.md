@@ -1,5 +1,7 @@
 # estabilidade-taludes
 
+**GEO5 2024:** também há o programa do GEO5 (`PROGRAMA_GEO5.bat`). Como ele se conecta ao GEO5 (sem API: GEO5 XML + automação da janela em Python) está em [GEO5.md](GEO5.md).
+
 Dois programas para estudar a **estabilidade de um talude sem contenção** (só geometria: inclinação da face,
 bermas e drenagem superficial), um para o **Slide (6.0)** e outro para o **PLAXIS 2D**. É o app da
 [cortina atirantada](https://github.com/victortlacerda/cortina-atirantada) adaptado: você preenche os dados
