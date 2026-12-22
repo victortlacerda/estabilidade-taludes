@@ -268,7 +268,9 @@ function desenhar() {
   if (!ESQ) return;
   const p = coletar();
   const ex = exemplo(p);
-  $("#croqui-corte").innerHTML = taludeSVG(p, ex);
+  const cr = taludeSVG(p, ex);
+  Cotas.desenhar($("#croqui-corte"), cr.svg, cr.cotas);
+  desenhar3D(p, ex);
   const txt = {
     geometria: "Em destaque: altura H, origem do talude e a faixa da sobrecarga.",
     agua: "Em destaque: NA (horizontal na plataforma do pé, reta até a crista, horizontal atrás).",
@@ -320,7 +322,6 @@ function taludeSVG(p, ex) {
     const x1 = L + num(p.q_x1, 0), x2 = Math.min(L + num(p.q_x2, 0), xmax), cor = grupoAtivo === "geometria" ? REALCE : VERM;
     for (let k = 0; k <= 6; k++) { const xx = x1 + (x2 - x1) * k / 6;
       s += `<line x1="${X(xx)}" y1="${Y(0) - 16}" x2="${X(xx)}" y2="${Y(0) - 2}" stroke="${cor}" stroke-width="1.2" marker-end="url(#seta)"/>`; }
-    s += `<text x="${X((x1 + x2) / 2)}" y="${Y(0) - 19}" text-anchor="middle" fill="${cor}">q = ${br(q, 0)} kPa</text>`;
   }
   // grelha de centros
   const corG = grupoAtivo === "manual" ? REALCE : "#9467bd";
@@ -329,12 +330,75 @@ function taludeSVG(p, ex) {
   // contorno e cotas
   const corC = grupoAtivo === "contorno" ? REALCE : "#555";
   s += `<polyline points="${[[xmin, -H], [xmin, ymin], [xmax, ymin], [xmax, 0]].map(([x, y]) => X(x) + "," + Y(y)).join(" ")}" fill="none" stroke="${corC}" stroke-width="${grupoAtivo === "contorno" ? 2 : 0.8}"/>`;
-  s += `<line x1="${X(-0.6)}" y1="${Y(0)}" x2="${X(-0.6)}" y2="${Y(-H)}" stroke="#000" stroke-width="0.6"/>`;
-  s += `<text x="${X(-0.9)}" y="${Y(-H / 2)}" text-anchor="end">H = ${br(H, 1)} m</text>`;
-  s += `<text x="${X(L / 2)}" y="${Y(-H / 2) - 6}" text-anchor="middle" transform="rotate(${-Math.atan(1 / ex.n) * 180 / Math.PI} ${X(L / 2)} ${Y(-H / 2) - 6})">1V:${br(ex.n, 2)}H</text>`;
-  s += `<text x="${X(L / 2)}" y="${Y(ymin) - 4}" text-anchor="middle" font-size="9.5">${p.origem && p.origem.startsWith("corte") ? "talude em corte" : "talude natural"} · L = ${br(L, 2)} m</text>`;
+  // cotas editáveis (cotas.js): cada caixinha muda o campo do formulário
+  const cotas = [], unica = p.modo === ESQ.modos.unica;
+  const xH = X(0) - 22;
+  s += Cotas.linha(xH, Y(0), xH, Y(-H), [[xH, Y(0), X(L) - 2, Y(0)]]);
+  cotas.push({ campo: "H", x: xH - 3, y: Y(-H / 2), rot: "H =", un: "m", alinha: "dir" });
+  if (unica) cotas.push({ campo: "hb_unico", x: xH - 3, y: Y(-H / 2) + 19, rot: "h_máx =", un: "m", alinha: "dir" });
+  const f0 = ex.pts[0], f1 = ex.pts[1];
+  const xf = X((f0[0] + f1[0]) / 2) + 10, yf = Y((f0[1] + f1[1]) / 2) + 6;     // à direita da 1.ª face, no solo
+  if (unica) cotas.push({ campo: "n_unico", x: xf, y: yf, rot: "1V :", un: "H", alinha: "esq" });
+  else cotas.push({ texto: `1V : ${br(ex.n, 2)}H`, x: xf, y: yf, alinha: "esq" });
+  if (ex.m > 1) {
+    const b0 = ex.pts[1], b1 = ex.pts[2], yb = Y(b0[1]) - 12;
+    s += Cotas.linha(X(b0[0]), yb, X(b1[0]), yb);
+    if (unica) cotas.push({ campo: "b_unico", x: (X(b0[0]) + X(b1[0])) / 2, y: yb - 9, rot: "b =", un: "m" });
+    else cotas.push({ texto: `b = ${br(ex.b, 1)} m`, x: (X(b0[0]) + X(b1[0])) / 2, y: yb - 9 });
+  }
+  const yL = Y(-H) + 14;
+  s += Cotas.linha(X(0), yL, X(L), yL);
+  cotas.push({ texto: `L = ${br(L, 2)} m`, x: X(L / 2), y: yL + 9 });
+  // sobrecarga: valor e faixa (distâncias da borda da crista)
+  cotas.push({ campo: "q", x: q > 0 ? X((L + num(p.q_x1, 0) + Math.min(L + num(p.q_x2, 0), xmax)) / 2) : X(L) + 40, y: Y(0) - 26,
+    rot: "q =", un: "kPa" });
+  if (q > 0) {
+    const x1 = L + num(p.q_x1, 0), x2 = Math.min(L + num(p.q_x2, 0), xmax);
+    const ya = Y(0) - 44, yb2 = Y(0) - 62;
+    s += Cotas.linha(X(L), ya, X(x1), ya, [[X(L), Y(0), X(L), yb2]]) + Cotas.linha(X(L), yb2, X(x2), yb2);
+    cotas.push({ campo: "q_x1", x: X(x1) + 4, y: ya, rot: "início", un: "m", alinha: "esq" });
+    cotas.push({ campo: "q_x2", x: X(x2) + 4, y: yb2, rot: "fim", un: "m", alinha: q_x2Dir(X(x2), W) });
+  }
+  // NA: profundidades atrás da crista e na plataforma do pé
+  if (p.na_modo === "com NA") {
+    const ype = -(H + num(p.zw_pe, 0)), ycr = -num(p.zw_crista, 0);
+    const xa = X(xmax) - 70, xp = X(xmin) + 26;
+    s += Cotas.linha(xa, Y(0), xa, Y(ycr)) + Cotas.linha(xp, Y(-H), xp, Y(ype));
+    cotas.push({ campo: "zw_crista", x: xa - 4, y: Y(ycr / 2), rot: "z_w =", un: "m", alinha: "dir" });
+    cotas.push({ campo: "zw_pe", x: xp + 4, y: Y((ype - H) / 2) + 4, rot: "z_w,pé =", un: "m", alinha: "esq" });
+  }
+  // contorno do modelo, em múltiplos de H
+  const yc = Y(ymin) - 12;
+  s += Cotas.linha(X(xmin), yc, X(0), yc) + Cotas.linha(X(L), yc, X(xmax), yc);
+  cotas.push({ campo: "k_frente", x: X(xmin / 2), y: yc - 9, rot: "frente", un: "× H" });
+  cotas.push({ campo: "k_tras", x: X(L + (xmax - L) / 2), y: yc - 9, rot: "trás", un: "× H" });
+  const xk = X(xmax) - 12;
+  s += Cotas.linha(xk, Y(-H), xk, Y(ymin));
+  cotas.push({ campo: "k_fundo", x: xk - 4, y: Y((-H + ymin) / 2), rot: "fundo", un: "× H", alinha: "dir" });
+  s += `<text x="${X(0) + 4}" y="${Y(ymin) - 28}" font-size="9.5">${p.origem && p.origem.startsWith("corte") ? "talude em corte" : "talude natural"}</text>`;
   s += `<defs><marker id="seta" viewBox="0 0 6 6" refX="3" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L6,0 L3,6 z" fill="${VERM}"/></marker></defs>`;
-  return s + "</svg>";
+  return { svg: s + "</svg>", cotas };
+}
+const q_x2Dir = (x, W) => (x > W - 60 ? "dir" : "esq");
+
+// vista 3D do talude (vista3d.js): o corte extrudado, com camadas, bermas e NA
+function desenhar3D(p, ex) {
+  const H = ex.H, L = ex.L, xmin = -0.5 * H, xmax = L + 0.8 * H, fundo = -1.4 * H;
+  const terreno = [[xmin, -H], ...ex.pts, [xmax, 0]];
+  let z = 0;
+  const camadas = ex.cams.map((c, k) => {
+    const e = num(c.espessura, 1), o = { yTopo: k ? -z : 1, yBase: k === ex.cams.length - 1 ? fundo : -(z + e),
+      cor: CORES[k % CORES.length] };
+    z += e; return o;
+  });
+  const linhas = [];
+  if (p.na_modo === "com NA") {
+    const ype = -(H + num(p.zw_pe, 0)), ycr = -num(p.zw_crista, 0);
+    linhas.push({ pts: [[xmin, ype], [0, ype], [L, ycr], [xmax, ycr]], cor: AZUL, tracejado: true });
+  }
+  Vista3D.desenhar($("#croqui-3d"), { terreno, fundo, camadas, elementos: [], espacamento: 0.4 * H, colunas: 5, linhas,
+    cotas: `H = ${br(H, 1)} m · face 1V:${br(ex.n, 2)}H · ${ex.m} trecho(s)` + (ex.m > 1 ? ` com bermas de ${br(ex.b, 1)} m` : "") +
+      (linhas.length ? " · NA tracejado" : "") });
 }
 
 // ------------------------------------------------------------------ execução

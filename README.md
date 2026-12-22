@@ -28,7 +28,8 @@ Histórico em [HISTORICO.md](HISTORICO.md), próximos passos em [ROADMAP.md](ROA
      largura da berma, na seção 2) e o Slide/PLAXIS calcula só ela. Sem correção e sem ranking.
    - **3. Programa com otimizador**: triagem de todas as combinações, as melhores vão ao Slide/PLAXIS, as
      reprovadas voltam corrigidas e sai o ranking (aba **Geometrias e otimizador**).
-   Preencha de cima para baixo. À direita, a seção do talude em escala acompanha o que você digita (1.º valor
+   Preencha de cima para baixo, ou digite direto nas cotas verdes do croqui (H, inclinação, bermas,
+   sobrecarga, NA e contorno). Abaixo do croqui, a vista 3D do talude (arraste para girar). À direita, a seção do talude em escala acompanha o que você digita (1.º valor
    de cada lista) e o painel "Calculado pelo programa" mostra cada valor adotado com a conta.
 4. Um botão só, **Calcular**, que segue o modo escolhido.
    - Slide: o motor é o `aslidew.exe` da pasta do Slide (padrão `C:\Users\User\Desktop\Slide`); os prints de

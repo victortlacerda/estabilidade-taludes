@@ -1,5 +1,15 @@
 # HISTÓRICO
 
+## 22/12/2026: cotas editáveis no croqui e vista 3D (ramo claude/talude-cotas-3d)
+
+- `interface/cotas.js` e `interface/vista3d.js` copiados do solo grampeado (ramo claude/grampos-3d-terrenos);
+  na vista 3D, opção nova `linhas` para desenhar o NA na tampa da frente.
+- Cotas em verde no croqui, editáveis (mudam o campo do formulário): H, inclinação, altura máxima entre bermas
+  e largura da berma (modo programa sem otimizador; nos outros modos a inclinação e a berma do 1.º valor das
+  listas aparecem só para leitura), sobrecarga q e início/fim da faixa, profundidades do NA atrás da crista e
+  no pé, contorno (frente, trás e fundo em múltiplos de H). L aparece só para leitura.
+- Cartão "Vista 3D do talude": o corte extrudado com camadas, faces, bermas e NA; arraste para girar.
+
 ## 20/12/2026: modo e memória na seção Calcular
 
 - Os cartões do modo de cálculo e o campo "Memória de cálculo" saíram do início (Identificação e seção 2) e
