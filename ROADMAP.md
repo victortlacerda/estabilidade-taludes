@@ -4,8 +4,13 @@
 
 - [ ] Tabela 3 da NBR 11682:2009 (FS mínimo por nível de segurança): conferir os valores em `talude/entrada.py`
       (`FS_NBR11682`) contra a norma.
-- [ ] PLAXIS 2D real: rodar `exemplos\exemplo_talude.json` com a senha do servidor de scripts e conferir
-      Gravity loading (talude natural), desativação das faixas escavadas, lineload e a leitura dos nós da face.
+- [x] PLAXIS 2D real, talude de corte (24/12/2026): `exemplo_talude_geometria_unica.json` (1V:1,5H, bermas de 3 m a
+      cada 6 m, MC) rodou no PLAXIS 2D 2024.2 em 328 s: ΣMsf = 1,597 (Slide 1,653; manual 1,670), |u| face 27,6 mm,
+      recalque da crista 10,1 mm. Faixas escavadas corretas (sem vazio junto à face), lineload na crista e leitura
+      dos nós da face funcionando.
+- [ ] PLAXIS 2D real: talude natural (Gravity loading) e o exemplo completo com otimizador
+      (`exemplo_talude.json`, cerca de 17 casos). Cada caso grava uns 435 MB (.p2dxdat): precisa de ~8 GB livres no
+      disco C: (em 24/12/2026 havia 3,7 GB).
 
 ## Próximos passos
 
