@@ -77,3 +77,7 @@ projeto exemplo para comparar com outros projetos.
   (triagem e programa), custo × FS com Pareto, forças nas fatias, poropressão e tensão efetiva na base, FS por
   método, deslocamento da face, recalque da crista e curva ΣMsf (PLAXIS).
 - Exemplo: `exemplos/exemplo_talude.json` (corte de 12 m, 25 geometrias), rodado no Slide real.
+- PLAXIS real, exemplo completo com otimizador (25/12/2026): 24 casos em 5003 s. Para caber no disco, cada fase
+  guarda 5 passos e a Safety 40 (`PASSOS_GUARDADOS_FASE` e `PASSOS_GUARDADOS_SAFETY` em `talude/plaxis/modelo.py`), e o
+  motor apaga o `debug.*` do `.p2dxdat` depois de cada caso: 77 MB por caso em vez de 435 MB. Um caso
+  (n1p75_hb4_b2) falhou na 1.ª escavação (LogInfo 110), ainda a investigar.

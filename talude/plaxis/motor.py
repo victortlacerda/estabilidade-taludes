@@ -109,6 +109,11 @@ class MotorPlaxis:
                     continue
             else:
                 log(f"    {ident}: já calculado")
+            for d in dest.glob("*.p2dxdat/debug.*"):     # log interno do PLAXIS (~120 MB), não usado
+                try:
+                    d.unlink()
+                except OSError:
+                    pass
             n = normalizar(res)
             n.update({"id": ident, "variante": ms, "principal": ms == E.MODELOS_SOLO[p["modelos_solo"]][0]})
             bm = item.get("manual") or {}

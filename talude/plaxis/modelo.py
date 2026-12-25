@@ -41,6 +41,10 @@ def regioes(caso):
     return G.regioes(g, caso["cortes_y"], incluir_escavado=caso["corte"])
 
 
+PASSOS_GUARDADOS_FASE = 5      # passos guardados nas fases de carga e escavação
+PASSOS_GUARDADOS_SAFETY = 40   # na Safety: pontos da curva ΣMsf (antes 250, ~435 MB por caso)
+
+
 class TaludePlaxis:
     def __init__(self, s_i, g_i, malha=0.05, max_passos=1000):
         self.s_i, self.g_i = s_i, g_i
@@ -148,6 +152,9 @@ class TaludePlaxis:
             opcional(log, f"nome {ident}", lambda: definir(log, f, "Identification", ident))
             opcional(log, "iter manual", lambda: f.Deform.setproperties("UseDefaultIterationParams", False))
             opcional(log, "max passos", lambda: f.Deform.setproperties("MaxSteps", self.max_passos))
+            # disco: cada passo guardado ocupa ~1,2 MB; nas fases de carga/escavação só o fim interessa
+            opcional(log, "passos guardados", lambda: f.setproperties("MaxStepsStored", PASSOS_GUARDADOS_FASE),
+                     lambda: setattr(f, "MaxStepsStored", PASSOS_GUARDADOS_FASE))
             if reset:
                 opcional(log, "zerar deslocamentos", lambda: f.Deform.setproperties("ResetDisplacementsToZero", True))
             fases.append((ident, f))
@@ -170,8 +177,8 @@ class TaludePlaxis:
         fs = nova(f, f"F{n:02d}_safety", reset=True)
         definir(log, fs, "DeformCalcType", "Safety", ("CalculationType",))
         opcional(log, "passos safety", lambda: fs.Deform.setproperties("MaxSteps", self.max_passos))
-        opcional(log, "passos guardados safety", lambda: fs.setproperties("MaxStepsStored", 250),
-                 lambda: setattr(fs, "MaxStepsStored", 250))
+        opcional(log, "passos guardados safety", lambda: fs.setproperties("MaxStepsStored", PASSOS_GUARDADOS_SAFETY),
+                 lambda: setattr(fs, "MaxStepsStored", PASSOS_GUARDADOS_SAFETY))
         self.fases = fases
         self.nomes["fases"] = [i for i, _ in fases]
         return fases
