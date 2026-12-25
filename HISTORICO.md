@@ -81,3 +81,5 @@ projeto exemplo para comparar com outros projetos.
   guarda 5 passos e a Safety 40 (`PASSOS_GUARDADOS_FASE` e `PASSOS_GUARDADOS_SAFETY` em `talude/plaxis/modelo.py`), e o
   motor apaga o `debug.*` do `.p2dxdat` depois de cada caso: 77 MB por caso em vez de 435 MB. Um caso
   (n1p75_hb4_b2) falhou na 1.ª escavação (LogInfo 110), ainda a investigar.
+
+- 25/12/2026: sondagem SPT importada de planilha .xlsx, com botão para baixar a planilha padrão (planilha_ensaios.py, o mesmo arquivo dos apps de CPT). Teste: testes/teste_planilha_ensaios.py.

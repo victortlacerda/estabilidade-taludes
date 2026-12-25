@@ -54,7 +54,7 @@ Linha de comando: `python programa_slide.py --projeto exemplos\exemplo_talude.js
 | 1. Identificação | nome, obra, responsável, empresa, cidade, observações |
 | 2. Talude e sobrecarga | H; origem (corte escavado em etapas ou natural); sobrecarga q na crista e sua faixa |
 | 3. Camadas | nome, espessura, γ, γsat, c', φ' (PLAXIS também tipo, E, ν, N_SPT) |
-| 4. Sondagem | N_SPT por metro (só PLAXIS, para o E) |
+| 4. Sondagem | N_SPT por metro (só PLAXIS, para o E), digitado ou importado da planilha padrão .xlsx, que se baixa na própria seção |
 | 5. Água | com/sem NA; profundidade do NA atrás da crista e abaixo do pé; γw |
 | 6. Geometrias a estudar | listas de n (face 1V:nH), altura máxima entre bermas (0 = sem bermas) e largura da berma |
 | 7. Critérios | FS mínimo pela NBR 11682 (Tabela 3: níveis de segurança contra vidas e contra danos materiais, majoração opcional de 10 %) ou informado; deslocamento máximo (PLAXIS); rodadas |
